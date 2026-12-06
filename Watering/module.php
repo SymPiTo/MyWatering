@@ -3,7 +3,7 @@
 
 declare(strict_types=1);
 
-class MyWatering extends IPSModuleStrict
+class Watering extends IPSModuleStrict
 {
     public function Create(): void
     {
