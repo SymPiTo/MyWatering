@@ -1,1 +1,13 @@
-
+{
+    "id": "{E7834D34-1BF8-DAAD-3F74-02BE772296E7}",
+    "name": "Watering",
+    "type": 3,
+    "vendor": "PiTo",
+    "aliases": [
+        "Regentonne"
+    ],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "BEW"
+}
