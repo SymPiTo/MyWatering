@@ -1,1 +1,172 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<style>
+    :root {
+        --bg: transparent;
+        --text: currentColor;
+        --muted: rgba(128, 128, 128, 0.75);
+        --water: #2196f3;
+        --water-light: #64b5f6;
+        --tank-stroke: rgba(128, 128, 128, 0.55);
+        --tank-bg: rgba(128, 128, 128, 0.10);
+    }
 
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        height: 100vh;
+        width: 100vw;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 12px;
+    }
+
+    .tile {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        width: 100%;
+        height: 100%;
+        max-width: 520px;
+    }
+
+    .barrel-wrap {
+        flex: 0 0 auto;
+        height: 100%;
+        max-height: 170px;
+        aspect-ratio: 3 / 4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+
+    #waterRect {
+        transition: y 0.45s ease, height 0.45s ease;
+    }
+
+    .stats {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .level-main {
+        font-size: clamp(1.5rem, 4vw, 2.2rem);
+        font-weight: 700;
+        line-height: 1.1;
+    }
+
+    .level-sub {
+        font-size: 0.9rem;
+        color: var(--muted);
+    }
+
+    .temp-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 1rem;
+        font-weight: 600;
+        margin-top: 4px;
+    }
+</style>
+</head>
+<body>
+<div class="tile">
+    <div class="barrel-wrap">
+        <svg viewBox="0 0 120 160" role="img" aria-label="Füllstand Regentonne">
+            <defs>
+                <clipPath id="barrelClip">
+                    <rect x="20" y="16" width="80" height="128" rx="14" ry="14" />
+                </clipPath>
+                <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#64b5f6" />
+                    <stop offset="100%" stop-color="#1976d2" />
+                </linearGradient>
+            </defs>
+
+            <!-- Tonnen-Hintergrund -->
+            <rect x="20" y="16" width="80" height="128" rx="14" ry="14" fill="var(--tank-bg)" />
+
+            <!-- Wasserfüllung -->
+            <g clip-path="url(#barrelClip)">
+                <rect id="waterRect" x="20" y="144" width="80" height="0" fill="url(#waterGrad)" />
+            </g>
+
+            <!-- Fassreifen / Kontur -->
+            <rect x="20" y="16" width="80" height="128" rx="14" ry="14" fill="none" stroke="var(--tank-stroke)" stroke-width="3" />
+            <line x1="21" y1="54" x2="99" y2="54" stroke="var(--tank-stroke)" stroke-width="2" />
+            <line x1="21" y1="106" x2="99" y2="106" stroke="var(--tank-stroke)" stroke-width="2" />
+        </svg>
+    </div>
+
+    <div class="stats">
+        <div class="level-main" id="levelPercent">0 %</div>
+        <div class="level-sub" id="levelLiters">0 / 200 l</div>
+        <div class="temp-row" id="tempValue">-- °C</div>
+    </div>
+</div>
+
+<script>
+    const TANK_TOP = 16;
+    const TANK_HEIGHT = 128;
+
+    function renderData(payload) {
+        if (!payload) return;
+
+        const pct = Math.max(0, Math.min(100, Number(payload.levelPercent ?? 0)));
+        const liters = Number(payload.liters ?? 0);
+        const capacity = Number(payload.capacity ?? 200);
+        const temp = payload.temperature;
+
+        const waterHeight = (pct / 100) * TANK_HEIGHT;
+        const waterY = TANK_TOP + (TANK_HEIGHT - waterHeight);
+
+        const waterRect = document.getElementById('waterRect');
+        waterRect.setAttribute('y', waterY.toFixed(1));
+        waterRect.setAttribute('height', waterHeight.toFixed(1));
+
+        document.getElementById('levelPercent').textContent = `${pct.toFixed(1)} %`;
+        document.getElementById('levelLiters').textContent = `${liters.toFixed(1)} / ${capacity} l`;
+
+        const tempEl = document.getElementById('tempValue');
+        if (temp !== null && temp !== undefined && !Number.isNaN(Number(temp))) {
+            tempEl.textContent = `🌡️ ${Number(temp).toFixed(1)} °C`;
+        } else {
+            tempEl.textContent = '🌡️ -- °C';
+        }
+    }
+
+    function handleMessage(data) {
+        if (!data) return;
+        try {
+            const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+            renderData(parsed);
+        } catch (e) {
+            console.error('Ungültige Nutzdaten für Kachel:', e);
+        }
+    }
+</script>
+</body>
+</html>
