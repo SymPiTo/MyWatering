@@ -1,1 +1,12 @@
-
+{
+    "id": "{21239719-D343-649E-D088-299A6EC3E189}",
+    "author": "PiTo",
+    "name": "Watering",
+    "url": "",
+    "compatibility": {
+        "version": "9.1"
+    },
+    "version": "1.0",
+    "build": 1,
+    "date": 0
+}
