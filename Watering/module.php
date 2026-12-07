@@ -37,7 +37,7 @@ class Bewaesserung extends IPSModule
             $this->RegisterMessage($tempID, VM_UPDATE);
         }
 
-        $this->SetVisualizationValue($this->buildPayload());
+        $this->UpdateVisualizationValue($this->buildPayload());
     }
 
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data): void
