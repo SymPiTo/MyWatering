@@ -1,5 +1,21 @@
 {
     "elements": [
-
+        {
+            "type": "SelectVariable",
+            "name": "LevelVariableID",
+            "caption": "Zigbee Niveausensor (Füllstand %)"
+        },
+        {
+            "type": "SelectVariable",
+            "name": "TemperatureVariableID",
+            "caption": "Temperatursensor (optional)"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "CapacityLiters",
+            "caption": "Fassungsvermögen (Liter)",
+            "minimum": 10,
+            "maximum": 10000
+        }
     ]
 }
