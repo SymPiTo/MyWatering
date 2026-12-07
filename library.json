@@ -10,7 +10,4 @@
     "version": "1.0",
     "build": 0,
     "date": 0,
-    "modules": [
-        "Watering/module.json"
-    ]
 }
