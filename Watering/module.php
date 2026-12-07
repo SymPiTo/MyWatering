@@ -57,7 +57,7 @@ class Bewaesserung extends IPSModule
     public function RequestAction($Ident, $Value): void
     {
         if ($Ident === 'Refresh') {
-            $this->SetVisualizationValue($this->buildPayload());
+            $this->UpdateVisualizationValue($this->buildPayload());
         }
     }
 
