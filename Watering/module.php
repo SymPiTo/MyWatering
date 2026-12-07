@@ -1,15 +1,14 @@
+
 <?php
 
-class Bewaesserung extends IPSModule
+declare(strict_types=1);
+
+class Bewässerung extends IPSModule
 {
     public function Create(): void
     {
         parent::Create();
 
-        // Eigene HTML-/Kachelansicht (module.html) für die Instanz aktivieren
-        $this->SetVisualizationType(1);
-
-        // Standard-Eigenschaften
         $this->RegisterPropertyInteger('LevelVariableID', 0);
         $this->RegisterPropertyInteger('TemperatureVariableID', 0);
         $this->RegisterPropertyInteger('CapacityLiters', 200);
@@ -37,7 +36,7 @@ class Bewaesserung extends IPSModule
             $this->RegisterMessage($tempID, VM_UPDATE);
         }
 
-        $this->UpdateVisualizationValue($this->buildPayload());
+        $this->SetVisualizationValue($this->buildPayload());
     }
 
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data): void
@@ -87,4 +86,3 @@ class Bewaesserung extends IPSModule
         ], JSON_THROW_ON_ERROR);
     }
 }
-

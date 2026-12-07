@@ -1,6 +1,6 @@
 {
     "id": "{A8185B5B-2031-89EB-E7A5-2A34C2E1920C}",
-    "name": "Bewaesserung",
+    "name": "Bewässerung",
     "type": 3,
     "vendor": "PiTo",
     "aliases": [
@@ -9,5 +9,5 @@
     "parentRequirements": [],
     "childRequirements": [],
     "implemented": [],
-    "prefix": "MBEW"
+    "prefix": "BEW"
 }
