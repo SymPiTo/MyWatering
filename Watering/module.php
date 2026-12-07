@@ -1,13 +1,15 @@
 
 <?php
 
-declare(strict_types=1);
 
-class Bewässerung extends IPSModule
+class Bewaesserung extends IPSModule
 {
     public function Create(): void
     {
         parent::Create();
+
+        // Eigene HTML-/Kachelansicht (module.html) für die Instanz aktivieren
+        $this->SetVisualizationType(1);
 
         $this->RegisterPropertyInteger('LevelVariableID', 0);
         $this->RegisterPropertyInteger('TemperatureVariableID', 0);
@@ -36,13 +38,13 @@ class Bewässerung extends IPSModule
             $this->RegisterMessage($tempID, VM_UPDATE);
         }
 
-        $this->SetVisualizationValue($this->buildPayload());
+        $this->UpdateVisualizationValue($this->buildPayload());
     }
 
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data): void
     {
         if ($Message === VM_UPDATE) {
-            $this->SetVisualizationValue($this->buildPayload());
+            $this->UpdateVisualizationValue($this->buildPayload());
         }
     }
 
