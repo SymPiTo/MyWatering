@@ -1,6 +1,6 @@
 <?php
 
-class Bewässerung extends IPSModule
+class Bewaesserung extends IPSModule
 {
     public function Create(): void
     {
