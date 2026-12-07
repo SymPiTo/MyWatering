@@ -4,8 +4,8 @@
     "name": "MyWatering",
     "url": "https://github.com/SymPiTo/MyWatering.git",
     "compatibility": {
-        "version": "9.1",
-        "date": 1491343200
+        "version": "7.2",
+        "date": 20240909
     },
     "version": "1.0",
     "build": 0,
