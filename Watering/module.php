@@ -48,8 +48,17 @@ class Bewaesserung extends IPSModule
 
     public function GetVisualizationTile(): string
     {
-        $html = file_get_contents(__DIR__ . '/module.html');
-        return $html !== false ? $html : '';
+        $module = file_get_contents(__DIR__ . '/module.html');
+        if ($module === false) {
+            return '';
+        }
+
+        // Aktuellen JSON-Payload als JS-String-Literal escapen und handleMessage() aufrufen
+        $payloadJson = $this->buildPayload();
+        $initialHandling = '<script>if (typeof handleMessage === "function") { handleMessage(' . json_encode($payloadJson, JSON_THROW_ON_ERROR) . '); }</script>';
+
+        // Wichtig: Nach $module anhängen, damit handleMessage() bereits definiert ist
+        return $module . $initialHandling;
     }
 
     public function RequestAction($Ident, $Value): void

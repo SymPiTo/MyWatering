@@ -2,15 +2,21 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
     :root {
-        --bg: transparent;
-        --text: currentColor;
-        --muted: rgba(128, 128, 128, 0.75);
-        --water: #2196f3;
-        --water-light: #64b5f6;
-        --tank-stroke: rgba(128, 128, 128, 0.55);
-        --tank-bg: rgba(128, 128, 128, 0.10);
+        --glass-bg: rgba(255, 255, 255, 0.06);
+        --glass-border: rgba(255, 255, 255, 0.14);
+        --tank-rim: rgba(180, 215, 245, 0.45);
+        --tank-shadow: rgba(15, 23, 42, 0.35);
+        --water-top: #38bdf8;
+        --water-mid: #0284c7;
+        --water-deep: #1e3a8a;
+        --wave-back: rgba(125, 211, 252, 0.42);
+        --wave-front: rgba(56, 189, 248, 0.78);
+        --text-main: currentColor;
+        --text-muted: rgba(148, 163, 184, 0.9);
+        --accent-glow: rgba(56, 189, 248, 0.25);
     }
 
     * {
@@ -20,32 +26,44 @@
     }
 
     body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        background: var(--bg);
-        color: var(--text);
-        height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+        color: var(--text-main);
+        background: transparent;
         width: 100vw;
+        height: 100vh;
+        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: center;
-        overflow: hidden;
-        padding: 12px;
+        padding: 14px;
     }
 
-    .tile {
+    .card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        max-width: 560px;
+        max-height: 240px;
+        border-radius: 22px;
+        background:
+            radial-gradient(circle at 18% 20%, var(--accent-glow), transparent 55%),
+            linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+        border: 1px solid var(--glass-border);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 16px;
-        width: 100%;
-        height: 100%;
-        max-width: 520px;
+        gap: 20px;
+        padding: 16px 22px;
+        box-shadow: 0 12px 32px -12px var(--tank-shadow);
     }
 
-    .barrel-wrap {
+    .barrel-stage {
+        position: relative;
         flex: 0 0 auto;
         height: 100%;
-        max-height: 170px;
+        max-height: 190px;
         aspect-ratio: 3 / 4;
         display: flex;
         align-items: center;
@@ -55,118 +73,349 @@
     svg {
         width: 100%;
         height: 100%;
-        display: block;
+        overflow: visible;
     }
 
-    #waterRect {
-        transition: y 0.45s ease, height 0.45s ease;
+    .water-group {
+        transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .stats {
+    .wave-back {
+        animation: waveShiftBack 5.5s ease-in-out infinite alternate;
+    }
+
+    .wave-front {
+        animation: waveShiftFront 3.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes waveShiftBack {
+        0%   { transform: translateX(-14px); }
+        100% { transform: translateX(10px); }
+    }
+
+    @keyframes waveShiftFront {
+        0%   { transform: translateX(12px); }
+        100% { transform: translateX(-12px); }
+    }
+
+    .bubble {
+        fill: rgba(255, 255, 255, 0.55);
+        animation: riseBubble var(--dur, 4s) ease-in infinite;
+        animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes riseBubble {
+        0% {
+            transform: translateY(18px) scale(0.6);
+            opacity: 0;
+        }
+        25% {
+            opacity: 0.75;
+        }
+        85% {
+            opacity: 0.35;
+        }
+        100% {
+            transform: translateY(-48px) scale(1.1);
+            opacity: 0;
+        }
+    }
+
+    .hoop {
+        fill: none;
+        stroke: rgba(226, 232, 240, 0.28);
+        stroke-width: 2.2;
+    }
+
+    .hoop-highlight {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.45);
+        stroke-width: 1;
+    }
+
+    .info-panel {
         flex: 1 1 auto;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        gap: 8px;
-        min-width: 0;
+        gap: 10px;
     }
 
-    .level-main {
-        font-size: clamp(1.5rem, 4vw, 2.2rem);
+    .eyebrow {
+        font-size: 11px;
         font-weight: 700;
-        line-height: 1.1;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-muted);
     }
 
-    .level-sub {
-        font-size: 0.9rem;
-        color: var(--muted);
+    .percent-row {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
     }
 
-    .temp-row {
+    #levelPercent {
+        font-size: clamp(2rem, 5vw, 2.8rem);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+    }
+
+    .percent-unit {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    #levelLiters {
+        font-size: 0.95rem;
+        font-weight: 500;
+        color: var(--text-muted);
+    }
+
+    .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 2px;
+    }
+
+    .badge {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 1rem;
+        padding: 6px 11px;
+        border-radius: 999px;
+        font-size: 0.88rem;
         font-weight: 600;
-        margin-top: 4px;
+        background: rgba(148, 163, 184, 0.12);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .badge-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--water-top);
+        box-shadow: 0 0 8px var(--water-top);
+    }
+
+    @media (max-width: 380px) {
+        .card {
+            flex-direction: column;
+            max-height: none;
+            padding: 14px;
+            gap: 10px;
+            text-align: center;
+        }
+        .barrel-stage {
+            max-height: 135px;
+        }
+        .percent-row, .badges {
+            justify-content: center;
+        }
     }
 </style>
 </head>
 <body>
-<div class="tile">
-    <div class="barrel-wrap">
-        <svg viewBox="0 0 120 160" role="img" aria-label="Füllstand Regentonne">
-            <defs>
-                <clipPath id="barrelClip">
-                    <rect x="20" y="16" width="80" height="128" rx="14" ry="14" />
-                </clipPath>
-                <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#64b5f6" />
-                    <stop offset="100%" stop-color="#1976d2" />
-                </linearGradient>
-            </defs>
+    <div class="card" id="container">
+        <div class="barrel-stage">
+            <svg viewBox="0 0 150 200" role="img" aria-label="Kunstvolle Regentonne mit Füllstandsanzeige">
+                <defs>
+                    <!-- Form der Regentonne -->
+                    <clipPath id="barrelShape">
+                        <rect x="27" y="24" width="96" height="154" rx="22" ry="22" />
+                    </clipPath>
 
-            <!-- Tonnen-Hintergrund -->
-            <rect x="20" y="16" width="80" height="128" rx="14" ry="14" fill="var(--tank-bg)" />
+                    <!-- Wasser-Farbverlauf -->
+                    <linearGradient id="waterGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop id="gradStopTop" offset="0%" stop-color="#38bdf8" />
+                        <stop id="gradStopMid" offset="55%" stop-color="#0284c7" />
+                        <stop id="gradStopDeep" offset="100%" stop-color="#1e3a8a" />
+                    </linearGradient>
 
-            <!-- Wasserfüllung -->
-            <g clip-path="url(#barrelClip)">
-                <rect id="waterRect" x="20" y="144" width="80" height="0" fill="url(#waterGrad)" />
-            </g>
+                    <!-- Glas-/Lichtreflex über die Tonne -->
+                    <linearGradient id="glassReflection" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+                        <stop offset="22%" stop-color="#ffffff" stop-opacity="0.06" />
+                        <stop offset="75%" stop-color="#ffffff" stop-opacity="0.0" />
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14" />
+                    </linearGradient>
 
-            <!-- Fassreifen / Kontur -->
-            <rect x="20" y="16" width="80" height="128" rx="14" ry="14" fill="none" stroke="var(--tank-stroke)" stroke-width="3" />
-            <line x1="21" y1="54" x2="99" y2="54" stroke="var(--tank-stroke)" stroke-width="2" />
-            <line x1="21" y1="106" x2="99" y2="106" stroke="var(--tank-stroke)" stroke-width="2" />
-        </svg>
+                    <!-- Boden-Schatten -->
+                    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#020617" stop-opacity="0.45" />
+                        <stop offset="100%" stop-color="#020617" stop-opacity="0" />
+                    </radialGradient>
+                </defs>
+
+                <!-- Schatten unter der Tonne -->
+                <ellipse cx="75" cy="186" rx="46" ry="8" fill="url(#floorShadow)" />
+
+                <!-- Deckel / Oberer Rand -->
+                <rect x="37" y="16" width="76" height="12" rx="6" fill="rgba(148, 163, 184, 0.22)" stroke="var(--tank-rim)" stroke-width="1.5" />
+
+                <!-- Tonnenkörper -->
+                <g clip-path="url(#barrelShape)">
+                    <!-- Dunkler Innenraum -->
+                    <rect x="27" y="24" width="96" height="154" fill="rgba(15, 23, 42, 0.28)" />
+
+                    <!-- Subtile Skalenmarkierungen an der Tonne -->
+                    <g stroke="rgba(255,255,255,0.16)" stroke-width="1.5">
+                        <line x1="27" y1="62" x2="40" y2="62" />
+                        <line x1="27" y1="101" x2="43" y2="101" />
+                        <line x1="27" y1="140" x2="40" y2="140" />
+                    </g>
+
+                    <!-- Dynamisch verschobener Wasserkörper (y=178 ist 0%, y=24 ist 100%) -->
+                    <g id="waterGroup" class="water-group" transform="translate(0, 154)">
+                        <!-- Hintere Welle -->
+                        <path class="wave-back"
+                              d="M -20,-5 Q 5,-13 30,-5 T 80,-5 T 130,-5 T 180,-5 L 180,180 L -20,180 Z"
+                              fill="var(--wave-back)" />
+
+                        <!-- Hauptwasserfläche -->
+                        <rect x="-20" y="0" width="200" height="180" fill="url(#waterGradient)" />
+
+                        <!-- Vordere animierte Welle -->
+                        <path class="wave-front"
+                              d="M -20,0 Q 10,-8 38,0 T 94,0 T 150,0 T 190,0 L 190,30 L -20,30 Z"
+                              fill="var(--wave-front)" />
+
+                        <!-- Aufsteigende Bläschen -->
+                        <circle class="bubble" cx="52" cy="45" r="2.6" style="--dur: 4.2s; --delay: 0.2s;" />
+                        <circle class="bubble" cx="78" cy="58" r="3.4" style="--dur: 5.1s; --delay: 1.4s;" />
+                        <circle class="bubble" cx="101" cy="40" r="2.2" style="--dur: 3.7s; --delay: 2.1s;" />
+                        <circle class="bubble" cx="65" cy="70" r="1.9" style="--dur: 4.6s; --delay: 0.9s;" />
+                    </g>
+
+                    <!-- Glasglanz über die gesamte Tonne -->
+                    <rect x="27" y="24" width="96" height="154" fill="url(#glassReflection)" pointer-events="none" />
+                </g>
+
+                <!-- Dekorative Fassreifen -->
+                <path class="hoop" d="M 27,68 Q 75,76 123,68" />
+                <path class="hoop-highlight" d="M 27,69.5 Q 75,77.5 123,69.5" />
+                <path class="hoop" d="M 27,134 Q 75,142 123,134" />
+                <path class="hoop-highlight" d="M 27,135.5 Q 75,143.5 123,135.5" />
+
+                <!-- Außenkontur der Regentonne -->
+                <rect x="27" y="24" width="96" height="154" rx="22" ry="22"
+                      fill="none" stroke="var(--tank-rim)" stroke-width="2.2" />
+            </svg>
+        </div>
+
+        <div class="info-panel">
+            <div class="eyebrow">Regentonne</div>
+            <div class="percent-row">
+                <span id="levelPercent">0.0</span>
+                <span class="percent-unit">%</span>
+            </div>
+            <div id="levelLiters">0.0 / 200 l</div>
+            <div class="badges">
+                <div class="badge">
+                    <span class="badge-dot" id="statusDot"></span>
+                    <span id="temperature">-- °C</span>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="stats">
-        <div class="level-main" id="levelPercent">0 %</div>
-        <div class="level-sub" id="levelLiters">0 / 200 l</div>
-        <div class="temp-row" id="tempValue">-- °C</div>
-    </div>
-</div>
+    <script>
+        // y = 24 entspricht 100 % Füllung, y = 178 entspricht 0 % Füllung (Differenz = 154)
+        const WATER_FULL_Y = 24;
+        const WATER_EMPTY_Y = 178;
+        const WATER_RANGE = WATER_EMPTY_Y - WATER_FULL_Y;
 
-<script>
-    const TANK_TOP = 16;
-    const TANK_HEIGHT = 128;
+        function applyPalette(pct) {
+            const topStop = document.getElementById('gradStopTop');
+            const midStop = document.getElementById('gradStopMid');
+            const deepStop = document.getElementById('gradStopDeep');
+            const dot = document.getElementById('statusDot');
+            const root = document.documentElement;
 
-    function renderData(payload) {
-        if (!payload) return;
-
-        const pct = Math.max(0, Math.min(100, Number(payload.levelPercent ?? 0)));
-        const liters = Number(payload.liters ?? 0);
-        const capacity = Number(payload.capacity ?? 200);
-        const temp = payload.temperature;
-
-        const waterHeight = (pct / 100) * TANK_HEIGHT;
-        const waterY = TANK_TOP + (TANK_HEIGHT - waterHeight);
-
-        const waterRect = document.getElementById('waterRect');
-        waterRect.setAttribute('y', waterY.toFixed(1));
-        waterRect.setAttribute('height', waterHeight.toFixed(1));
-
-        document.getElementById('levelPercent').textContent = `${pct.toFixed(1)} %`;
-        document.getElementById('levelLiters').textContent = `${liters.toFixed(1)} / ${capacity} l`;
-
-        const tempEl = document.getElementById('tempValue');
-        if (temp !== null && temp !== undefined && !Number.isNaN(Number(temp))) {
-            tempEl.textContent = `🌡️ ${Number(temp).toFixed(1)} °C`;
-        } else {
-            tempEl.textContent = '🌡️ -- °C';
+            if (pct <= 15) {
+                // Niedriger Stand: warmes Amber / Orange
+                topStop.setAttribute('stop-color', '#fbbf24');
+                midStop.setAttribute('stop-color', '#d97706');
+                deepStop.setAttribute('stop-color', '#78350f');
+                root.style.setProperty('--wave-back', 'rgba(251, 191, 36, 0.38)');
+                root.style.setProperty('--wave-front', 'rgba(245, 158, 11, 0.75)');
+                root.style.setProperty('--accent-glow', 'rgba(245, 158, 11, 0.24)');
+                if (dot) {
+                    dot.style.background = '#f59e0b';
+                    dot.style.boxShadow = '0 0 8px #f59e0b';
+                }
+            } else if (pct <= 45) {
+                // Mittlerer Stand: klares Türkis / Blau
+                topStop.setAttribute('stop-color', '#22d3ee');
+                midStop.setAttribute('stop-color', '#0284c7');
+                deepStop.setAttribute('stop-color', '#1e3a8a');
+                root.style.setProperty('--wave-back', 'rgba(34, 211, 238, 0.38)');
+                root.style.setProperty('--wave-front', 'rgba(14, 165, 233, 0.75)');
+                root.style.setProperty('--accent-glow', 'rgba(14, 165, 233, 0.22)');
+                if (dot) {
+                    dot.style.background = '#0ea5e9';
+                    dot.style.boxShadow = '0 0 8px #0ea5e9';
+                }
+            } else {
+                // Guter Füllstand: sattes Azurblau
+                topStop.setAttribute('stop-color', '#38bdf8');
+                midStop.setAttribute('stop-color', '#0284c7');
+                deepStop.setAttribute('stop-color', '#172554');
+                root.style.setProperty('--wave-back', 'rgba(125, 211, 252, 0.42)');
+                root.style.setProperty('--wave-front', 'rgba(56, 189, 248, 0.78)');
+                root.style.setProperty('--accent-glow', 'rgba(56, 189, 248, 0.26)');
+                if (dot) {
+                    dot.style.background = '#38bdf8';
+                    dot.style.boxShadow = '0 0 8px #38bdf8';
+                }
+            }
         }
-    }
 
-    function handleMessage(data) {
-        if (!data) return;
-        try {
-            const parsed = typeof data === 'string' ? JSON.parse(data) : data;
-            renderData(parsed);
-        } catch (e) {
-            console.error('Ungültige Nutzdaten für Kachel:', e);
+        function updateVisual(payload) {
+            if (!payload || typeof payload !== 'object') return;
+
+            const pct = Math.max(0, Math.min(100, Number(payload.levelPercent ?? 0)));
+            const liters = Number(payload.liters ?? 0);
+            const capacity = Number(payload.capacity ?? 200);
+            const temp = payload.temperature;
+
+            const waterGroup = document.getElementById('waterGroup');
+            if (waterGroup) {
+                const targetY = WATER_EMPTY_Y - (pct / 100) * WATER_RANGE;
+                waterGroup.setAttribute('transform', `translate(0, ${targetY.toFixed(1)})`);
+            }
+
+            applyPalette(pct);
+
+            const pctEl = document.getElementById('levelPercent');
+            if (pctEl) pctEl.innerText = pct.toFixed(1);
+
+            const litEl = document.getElementById('levelLiters');
+            if (litEl) litEl.innerText = `${liters.toFixed(1)} / ${capacity} l`;
+
+            const tempEl = document.getElementById('temperature');
+            if (tempEl) {
+                if (temp !== null && temp !== undefined && temp !== '' && !Number.isNaN(Number(temp))) {
+                    tempEl.innerText = `${Number(temp).toFixed(1)} °C`;
+                } else {
+                    tempEl.innerText = '-- °C';
+                }
+            }
         }
-    }
-</script>
+
+        function handleMessage(data) {
+            if (!data) return;
+            try {
+                const decodedData = typeof data === 'string' ? JSON.parse(data) : data;
+                updateVisual(decodedData);
+            } catch (err) {
+                console.error('handleMessage Fehler:', err, data);
+            }
+        }
+    </script>
 </body>
 </html>
