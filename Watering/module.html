@@ -49,8 +49,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: clamp(12px, 2vw, 24px);
-        padding: 12px 12px 12px 48px;
+        gap: clamp(12px, 2vw, 12px);
+        padding: 12px 12px 12px 38px;
     }
 
     .info-panel {
@@ -59,7 +59,7 @@
         flex-direction: column;
         justify-content: center;
         gap: 5px;
-        min-width: 175px;
+        min-width: 165px;
         max-width: 240px;
     }
 
@@ -86,6 +86,129 @@
         background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
         border-color: #4ade80;
         color: #ffffff;
+    }
+
+    .csv-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: fit-content;
+        min-width: 118px;
+        padding: 4px 10px;
+        margin-top: 4px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        border-radius: 999px;
+        border: 1px solid rgba(2, 132, 199, 0.35);
+        background: rgba(56, 189, 248, 0.15);
+        color: var(--text-main);
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease, transform 0.14s ease;
+    }
+
+    .csv-btn:hover {
+        background: rgba(56, 189, 248, 0.28);
+        border-color: #0284c7;
+    }
+
+    .csv-btn.is-open {
+        background: #0284c7;
+        border-color: #38bdf8;
+        color: #ffffff;
+    }
+
+    .csv-overlay {
+        position: absolute;
+        inset: 10px;
+        z-index: 25;
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.94);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        color: #f8fafc;
+        box-shadow: 0 12px 30px rgba(2, 6, 23, 0.45);
+        backdrop-filter: blur(8px);
+    }
+
+    .csv-overlay.is-visible {
+        display: flex;
+    }
+
+    .csv-overlay-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+        padding-bottom: 6px;
+    }
+
+    .csv-overlay-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #7dd3fc;
+    }
+
+    .csv-overlay-summary {
+        font-size: 0.76rem;
+        color: #e2e8f0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .csv-close-btn {
+        padding: 3px 9px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(148, 163, 184, 0.16);
+        color: #f8fafc;
+        cursor: pointer;
+    }
+
+    .csv-close-btn:hover {
+        background: rgba(239, 68, 68, 0.35);
+        border-color: #f87171;
+    }
+
+    .csv-table-wrap {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .csv-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .csv-table th {
+        position: sticky;
+        top: 0;
+        background: rgba(30, 41, 59, 0.98);
+        color: #94a3b8;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+        padding: 5px 7px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .csv-table td {
+        padding: 4px 7px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+        white-space: nowrap;
+    }
+
+    .csv-table tbody tr:hover {
+        background: rgba(56, 189, 248, 0.1);
     }
 
     .eyebrow {
@@ -786,6 +909,36 @@
                 <span id="temperature">-- °C</span>
             </div>
             <div class="tile-last-decision" id="lastDecisionBox"></div>
+            <button type="button" class="csv-btn" id="btn-csvLog" onclick="toggleCsvLog()">
+                CSV-Log laden
+            </button>
+        </div>
+
+        <div class="csv-overlay" id="csvLogOverlay">
+            <div class="csv-overlay-header">
+                <div>
+                    <div class="csv-overlay-title">Bewässerungs-Log (CSV)</div>
+                    <div class="csv-overlay-summary" id="csvLogSummary">Lade Daten...</div>
+                </div>
+                <button type="button" class="csv-close-btn" onclick="closeCsvLog()">Schließen</button>
+            </div>
+            <div class="csv-table-wrap">
+                <table class="csv-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align: left;">Datum</th>
+                            <th style="text-align: left;">Zeit</th>
+                            <th style="text-align: left;">Beet</th>
+                            <th style="text-align: right;">Liter</th>
+                            <th style="text-align: right;">Boden</th>
+                            <th style="text-align: right;">Temp.</th>
+                            <th style="text-align: right;">Feuchte</th>
+                            <th style="text-align: right;">Regen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="csvLogTableBody"></tbody>
+                </table>
+            </div>
         </div>
 
         <div class="system-stage">
@@ -1143,6 +1296,7 @@
         };
 
         let autoIrrigationActive = false;
+        let csvLogVisible = false;
 
         function syncBedState(bedIndex, isOpen) {
             const bedEl = document.querySelector(`.bed-group[data-bed="${bedIndex}"]`);
@@ -1164,6 +1318,92 @@
             } else {
                 console.warn('Keine RequestAction-Bridge gefunden für:', ident, value);
             }
+        }
+
+        function toggleCsvLog() {
+            if (csvLogVisible) {
+                closeCsvLog();
+                return;
+            }
+            csvLogVisible = true;
+            const btn = document.getElementById('btn-csvLog');
+            if (btn) {
+                btn.textContent = 'Lädt...';
+                btn.classList.add('is-open');
+            }
+            sendAction('LoadCsvLog', 1);
+        }
+
+        function closeCsvLog() {
+            csvLogVisible = false;
+            const overlay = document.getElementById('csvLogOverlay');
+            const btn = document.getElementById('btn-csvLog');
+            if (overlay) {
+                overlay.classList.remove('is-visible');
+            }
+            if (btn) {
+                btn.textContent = 'CSV-Log laden';
+                btn.classList.remove('is-open');
+            }
+        }
+
+        function handleCsvLogPayload(data) {
+            if (!data || data.type !== 'csvLogData' || !data.irrigationStats) {
+                return false;
+            }
+
+            const stats = data.irrigationStats;
+            const overlay = document.getElementById('csvLogOverlay');
+            const btn = document.getElementById('btn-csvLog');
+            const summary = document.getElementById('csvLogSummary');
+            const tbody = document.getElementById('csvLogTableBody');
+
+            if (summary) {
+                const l7 = Number(stats.totalLiters7d || 0).toFixed(1);
+                const l30 = Number(stats.totalLiters30d || 0).toFixed(1);
+                const c30 = Number(stats.count30d || 0);
+                summary.textContent = `7 Tage: ${l7} l · 30 Tage: ${l30} l (${c30}×)`;
+            }
+
+            if (tbody) {
+                tbody.innerHTML = '';
+                const rows = Array.isArray(stats.recent) ? stats.recent : [];
+
+                if (rows.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="padding: 8px; opacity: 0.75;">Noch keine Bewässerungen im CSV-Log gespeichert.</td></tr>';
+                } else {
+                    rows.forEach(item => {
+                        const tr = document.createElement('tr');
+                        const liters = item.liters !== null && item.liters !== undefined ? `${Number(item.liters).toFixed(1)} l` : '-';
+                        const moisture = item.soilMoisture !== null && item.soilMoisture !== undefined ? `${Number(item.soilMoisture).toFixed(1)} %` : '-';
+                        const temp = item.tempC !== null && item.tempC !== undefined ? `${Number(item.tempC).toFixed(1)} °C` : '-';
+                        const hum = item.humidityPct !== null && item.humidityPct !== undefined ? `${Number(item.humidityPct).toFixed(0)} %` : '-';
+                        const rain = item.rainMmHr !== null && item.rainMmHr !== undefined ? `${Number(item.rainMmHr).toFixed(2)} mm/h` : '-';
+
+                        tr.innerHTML = `
+                            <td>${item.date ?? ''}</td>
+                            <td>${item.time ?? ''}</td>
+                            <td>${item.bedName ?? ''}</td>
+                            <td style="text-align: right; font-weight: 700; color: #7dd3fc;">${liters}</td>
+                            <td style="text-align: right;">${moisture}</td>
+                            <td style="text-align: right;">${temp}</td>
+                            <td style="text-align: right;">${hum}</td>
+                            <td style="text-align: right;">${rain}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            }
+
+            if (csvLogVisible) {
+                if (overlay) overlay.classList.add('is-visible');
+                if (btn) {
+                    btn.textContent = 'CSV-Log schließen';
+                    btn.classList.add('is-open');
+                }
+            }
+
+            return true;
         }
 
         function toggleValve(valveId) {
@@ -1518,6 +1758,9 @@
         function handleMessage(rawPayload) {
             if (!rawPayload) return;
             const data = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+            if (handleCsvLogPayload(data)) {
+                return;
+            }
             updateAutoIrrigation(data);
             updateClimateAndWeather(data);
             updateBarrel(data);

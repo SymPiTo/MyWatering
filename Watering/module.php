@@ -20,6 +20,9 @@ class Bewaesserung extends IPSModule
         $this->RegisterPropertyInteger('WeatherForecastVariableID', 0);
         $this->RegisterPropertyInteger('CurrentWeatherVariableID', 0);
 
+        // Optionaler Pfad für CSV-Log (leer = Standard im IPS-Logs-Verzeichnis)
+        $this->RegisterPropertyString('CsvLogFilePath', '');
+
         // Automatische Bewässerung
         $this->RegisterPropertyBoolean('AutoIrrigationEnabled', false);
         $this->RegisterPropertyInteger('IrrigationStartHour', 6);
@@ -54,10 +57,10 @@ class Bewaesserung extends IPSModule
         $this->RegisterPropertyInteger('Valve3ConsumptionVariableID', 0);
         $this->RegisterPropertyInteger('Valve3TargetVariableID', 0);
         $this->RegisterPropertyInteger('Valve3MoistureVariableID', 0);
-        
-        // Aussentemperatur& Feuchtesensor einbinden
+
+        // Aussentemperatur & Feuchtesensor einbinden
         $this->RegisterPropertyInteger('OutdoorTemperatureVariableID', 0);
-        $this->RegisterPropertyInteger('OutdoorHumidityVariableID', 0);      
+        $this->RegisterPropertyInteger('OutdoorHumidityVariableID', 0);
 
         // Echte Instanzvariablen für Intervall (in Tagen) und Zuletzt bewässert (Unix-Timestamp)
         for ($i = 1; $i <= 3; $i++) {
@@ -74,8 +77,8 @@ class Bewaesserung extends IPSModule
         $this->RegisterVariableBoolean('AutoIrrigationActive', 'Automatik aktiv', '~Switch', 5);
         $this->EnableAction('AutoIrrigationActive');
 
-        // Regelmäßige Prüfung (alle 15 Minuten = 900 s), aktiv bei eingeschalteter Automatik
-        $this->RegisterTimer('AutomationCheckTimer', 900, 'IPS_RequestAction($_IPS[\'TARGET\'], \'CheckAutomation\', 0);');
+        // Regelmäßige Prüfung (alle 15 Minuten = 900.000 ms), aktiv bei eingeschalteter Automatik
+        $this->RegisterTimer('AutomationCheckTimer', 900000, 'IPS_RequestAction($_IPS[\'TARGET\'], \'CheckAutomation\', 0);');
     }
 
     public function ApplyChanges(): void
@@ -170,8 +173,8 @@ class Bewaesserung extends IPSModule
             }
         }
 
-        // Timer-Intervall setzen (900 s bei aktiver Automatik, sonst 0)
-        $this->SetTimerInterval('AutomationCheckTimer', $autoActive ? 900 : 0);
+        // Timer-Intervall setzen (900.000 ms = 15 Min bei aktiver Automatik, sonst 0)
+        $this->SetTimerInterval('AutomationCheckTimer', $autoActive ? 900000 : 0);
 
         $this->syncValveTransitionsAndTargets();
         if ($autoActive) {
@@ -208,20 +211,31 @@ class Bewaesserung extends IPSModule
 
     public function RequestAction($Ident, $Value): void
     {
+        if ($Ident === 'LoadCsvLog') {
+            $stats = $this->getIrrigationStatsFromCsv($this->getCsvLogPath(), 50);
+            $payload = json_encode([
+                'type'            => 'csvLogData',
+                'irrigationStats' => $stats,
+            ], JSON_THROW_ON_ERROR);
+
+            $this->UpdateVisualizationValue($payload);
+            return;
+        }
+
         if ($Ident === 'autoIrrigation') {
             $nextActive = (bool) $Value;
             $autoVarID = @$this->GetIDForIdent('AutoIrrigationActive');
             if ($autoVarID > 0 && IPS_VariableExists($autoVarID)) {
                 SetValueBoolean($autoVarID, $nextActive);
             }
-            $this->SetTimerInterval('AutomationCheckTimer', $nextActive ? 900 : 0);
+            $this->SetTimerInterval('AutomationCheckTimer', $nextActive ? 900000 : 0);
             if ($nextActive) {
                 $this->runAutomaticIrrigationIfDue(false);
             }
             $this->UpdateVisualizationValue($this->buildPayload());
             return;
         }
-    
+
         if ($Ident === 'Refresh') {
             $this->UpdateVisualizationValue($this->buildPayload());
             return;
@@ -289,6 +303,182 @@ class Bewaesserung extends IPSModule
         }
     }
 
+    private function getCsvLogPath(): string
+    {
+        $configured = trim($this->ReadPropertyString('CsvLogFilePath'));
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        $baseDir = function_exists('IPS_GetLogDir') && IPS_GetLogDir() !== ''
+            ? rtrim(IPS_GetLogDir(), '/\\')
+            : __DIR__;
+
+        return $baseDir . DIRECTORY_SEPARATOR . 'bewaesserung_' . $this->InstanceID . '.csv';
+    }
+
+    private function logCompletedIrrigation(
+        int $bedIndex,
+        string $propName,
+        string $defaultName,
+        int $consVarID,
+        int $targetVarID,
+        int $moistureVarID
+    ): void {
+        $bedName = trim($this->ReadPropertyString($propName));
+        if ($bedName === '') {
+            $bedName = $defaultName;
+        }
+
+        $liters = null;
+        if ($consVarID > 0 && IPS_VariableExists($consVarID)) {
+            $cVal = (float) GetValue($consVarID);
+            if (is_finite($cVal) && $cVal > 0.0) {
+                $liters = round($cVal, 1);
+            }
+        }
+        if ($liters === null && $targetVarID > 0 && IPS_VariableExists($targetVarID)) {
+            $tVal = (float) GetValue($targetVarID);
+            if (is_finite($tVal) && $tVal >= 0.0) {
+                $liters = round($tVal, 1);
+            }
+        }
+
+        $soilMoisture = $this->getPlausibleSensorFloat($moistureVarID, 'moisture', "Bodenfeuchte {$bedName}");
+        $outdoorTemp = $this->getPlausibleSensorFloat(
+            $this->ReadPropertyInteger('OutdoorTemperatureVariableID'),
+            'temp',
+            'Außentemperatur'
+        );
+        $outdoorHumidity = $this->getPlausibleSensorFloat(
+            $this->ReadPropertyInteger('OutdoorHumidityVariableID'),
+            'humidity',
+            'Außenluftfeuchte'
+        );
+
+        $currentWeather = $this->getCurrentWeatherData();
+        $forecastDays = $this->getForecastDaysData();
+
+        $tempC = $outdoorTemp ?? ($currentWeather['temp'] ?? ($forecastDays[0]['temp'] ?? null));
+        $humPct = $outdoorHumidity ?? ($currentWeather['humidityPct'] ?? ($forecastDays[0]['humidityPct'] ?? null));
+        $rainMmHr = $currentWeather['rainMmHr'] ?? ($forecastDays[0]['rainMmHr'] ?? null);
+
+        $this->appendIrrigationCsv(
+            $this->getCsvLogPath(),
+            $bedIndex,
+            $bedName,
+            $liters,
+            $soilMoisture,
+            $tempC !== null ? (float) $tempC : null,
+            $humPct !== null ? (float) $humPct : null,
+            $rainMmHr !== null ? (float) $rainMmHr : null
+        );
+    }
+
+    private function appendIrrigationCsv(
+        string $filePath,
+        int $bedIndex,
+        string $bedName,
+        ?float $liters,
+        ?float $soilMoisture,
+        ?float $tempC,
+        ?float $humidityPct,
+        ?float $rainMmHr
+    ): void {
+        $dir = dirname($filePath);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+
+        $needsHeader = !file_exists($filePath) || filesize($filePath) === 0;
+
+        $row = [
+            date('Y-m-d'),
+            date('H:i:s'),
+            (string) $bedIndex,
+            str_replace([';', "\r", "\n"], [',', ' ', ' '], $bedName),
+            $liters !== null ? number_format($liters, 1, '.', '') : '',
+            $soilMoisture !== null ? number_format($soilMoisture, 1, '.', '') : '',
+            $tempC !== null ? number_format($tempC, 1, '.', '') : '',
+            $humidityPct !== null ? number_format($humidityPct, 1, '.', '') : '',
+            $rainMmHr !== null ? number_format($rainMmHr, 2, '.', '') : '',
+        ];
+
+        $content = '';
+        if ($needsHeader) {
+            $content .= "Datum;Uhrzeit;BeetNr;Beet;Liter;Bodenfeuchte_%;Temperatur_C;Luftfeuchte_%;Regen_mm_h\n";
+        }
+        $content .= implode(';', $row) . "\n";
+
+        if (@file_put_contents($filePath, $content, FILE_APPEND | LOCK_EX) === false) {
+            $this->LogMessage("Bewaesserung: Konnte CSV-Log nicht schreiben unter '{$filePath}'.", KL_WARNING);
+        }
+    }
+
+    private function getIrrigationStatsFromCsv(string $filePath, int $maxRecentRows = 50): array
+    {
+        $stats = [
+            'totalLiters7d'  => 0.0,
+            'totalLiters30d' => 0.0,
+            'count30d'       => 0,
+            'perBedLiters'   => [],
+            'recent'         => [],
+        ];
+
+        if (!is_file($filePath) || !is_readable($filePath)) {
+            return $stats;
+        }
+
+        $lines = file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (!is_array($lines) || count($lines) <= 1) {
+            return $stats;
+        }
+
+        array_shift($lines);
+
+        $now = time();
+        $cut7d = $now - (7 * 86400);
+        $cut30d = $now - (30 * 86400);
+
+        foreach ($lines as $line) {
+            $cols = str_getcsv($line, ';');
+            if (count($cols) < 5) {
+                continue;
+            }
+
+            [$dateStr, $timeStr, , $bedName, $litersStr] = $cols;
+            $ts = strtotime("{$dateStr} {$timeStr}");
+            $liters = is_numeric($litersStr) ? (float) $litersStr : 0.0;
+
+            if ($ts !== false && $ts >= $cut30d) {
+                $stats['totalLiters30d'] += $liters;
+                $stats['count30d']++;
+                $stats['perBedLiters'][$bedName] = round(($stats['perBedLiters'][$bedName] ?? 0.0) + $liters, 1);
+
+                if ($ts >= $cut7d) {
+                    $stats['totalLiters7d'] += $liters;
+                }
+            }
+
+            $stats['recent'][] = [
+                'date'         => $dateStr,
+                'time'         => $timeStr,
+                'bedName'      => $bedName,
+                'liters'       => round($liters, 1),
+                'soilMoisture' => isset($cols[5]) && $cols[5] !== '' && is_numeric($cols[5]) ? round((float) $cols[5], 1) : null,
+                'tempC'        => isset($cols[6]) && $cols[6] !== '' && is_numeric($cols[6]) ? round((float) $cols[6], 1) : null,
+                'humidityPct'  => isset($cols[7]) && $cols[7] !== '' && is_numeric($cols[7]) ? round((float) $cols[7], 1) : null,
+                'rainMmHr'     => isset($cols[8]) && $cols[8] !== '' && is_numeric($cols[8]) ? round((float) $cols[8], 2) : null,
+            ];
+        }
+
+        $stats['totalLiters7d'] = round($stats['totalLiters7d'], 1);
+        $stats['totalLiters30d'] = round($stats['totalLiters30d'], 1);
+        $stats['recent'] = array_reverse(array_slice($stats['recent'], -$maxRecentRows));
+
+        return $stats;
+    }
+
     private function extractFloat(mixed $value): ?float
     {
         if (is_int($value) || is_float($value)) {
@@ -303,9 +493,6 @@ class Bewaesserung extends IPSModule
         return null;
     }
 
-    /**
-     * Parst die Wochen-Wetterdaten. Index 0 ist immer der heutige Tag.
-     */
     private function parseForecastFromToday(string $jsonString): array
     {
         $decoded = json_decode($jsonString, true);
@@ -338,9 +525,6 @@ class Bewaesserung extends IPSModule
         return $days;
     }
 
-/**
-     * Liest den ersten Eintrag der stündlich aktualisierten aktuellen Wetterdaten aus.
-     */
     private function parseCurrentWeather(string $jsonString): ?array
     {
         $days = $this->parseForecastFromToday($jsonString);
@@ -381,13 +565,12 @@ class Bewaesserung extends IPSModule
         $code = (int) ($weatherEntry['weatherCode'] ?? 0);
         $text = mb_strtolower((string) ($weatherEntry['weatherText'] ?? ''));
 
-        // Tomorrow.io / WMO Schneecodes (z.B. 5000-5199, 71-77, 85-86) oder Text-Match
         if (($code >= 5000 && $code < 5200) || ($code >= 71 && $code <= 77) || ($code >= 85 && $code <= 86)) {
             return true;
         }
         return str_contains($text, 'schnee') || str_contains($text, 'snow') || str_contains($text, 'graupel');
     }
-    
+
     private function countHeatDays(array $days): int
     {
         $heatDaysCount = 0;
@@ -436,11 +619,7 @@ class Bewaesserung extends IPSModule
         $val = (float) GetValue($varID);
         return is_finite($val) ? $val : null;
     }
-/**
-     * Wertet aktuelle Wetterdaten, lokale Außensensoren (höchste Priorität für Temperatur & Feuchte)
-     * sowie heute (Index 0), morgen (Index 1) und den Wochentrend mit den konfigurierten Grenzwerten aus.
-     * Liefert 'factor' (0.0 .. 1.5) und 'reason'.
-     */
+
     private function evaluateForecastWeek(
         array $days,
         ?float $soilMoisturePct,
@@ -461,24 +640,20 @@ class Bewaesserung extends IPSModule
             return ['factor' => 0.0, 'reason' => "Bodenfeuchte ausreichend ({$soilMoisturePct}% >= {$maxMoisture}%)"];
         }
 
-        // Priorität 1: Lokaler Außensensor, Priorität 2: Stündliche aktuelle Wetterdaten
         $effectiveCurrentTemp = $sensorOutdoorTemp ?? ($currentWeather['temp'] ?? null);
         $effectiveCurrentHum = $sensorOutdoorHumidity ?? ($currentWeather['humidityPct'] ?? null);
         $currentRain = $currentWeather['rainMmHr'] ?? null;
 
-        // Frostsperre über aktuelle Temperatur (Sensor vor Wetterdienst)
         if ($effectiveCurrentTemp !== null && $effectiveCurrentTemp <= $frostMinTemp) {
             $srcLabel = $sensorOutdoorTemp !== null ? 'Außensensor' : 'Aktuelles Wetter';
             return ['factor' => 0.0, 'reason' => "{$srcLabel} Frostgefahr ({$effectiveCurrentTemp}°C <= {$frostMinTemp}°C)"];
         }
 
-        // Schneefall-Sperre aus aktuellem Wetter
         if ($this->isSnowWeather($currentWeather)) {
             $wText = $currentWeather['weatherText'] ?? 'Schneefall';
             return ['factor' => 0.0, 'reason' => "Aktuell Schneefall ({$wText}) – Bewässerung gesperrt"];
         }
 
-        // Aktueller Niederschlag aus stündlichen Daten
         if ($currentRain !== null && $currentRain >= $rainTodayStop) {
             return ['factor' => 0.0, 'reason' => "Aktueller Niederschlag ({$currentRain} mm/h >= {$rainTodayStop} mm/h)"];
         }
@@ -533,18 +708,15 @@ class Bewaesserung extends IPSModule
         $todayUv = $currentWeather['uvIndex'] ?? $today['uvIndex'] ?? 0.0;
         $tomorrowRain = $tomorrow['rainMmHr'] ?? 0.0;
 
-        // Frost- oder Kältesperre aus Prognose bzw. aktueller Temperatur
         $checkMaxTemp = $effectiveCurrentTemp !== null ? max($todayMax, $effectiveCurrentTemp) : $todayMax;
         if ($todayMin <= $frostMinTemp || $checkMaxTemp < $coldMaxTemp) {
             return ['factor' => 0.0, 'reason' => "Zu kalt/Frostgefahr (Min: {$todayMin}°C <= {$frostMinTemp}°C, Max: {$checkMaxTemp}°C < {$coldMaxTemp}°C)"];
         }
 
-        // Niederschlag heute aus Prognose
         if ($todayRain >= $rainTodayStop) {
             return ['factor' => 0.0, 'reason' => "Niederschlag heute ({$todayRain} mm/h >= {$rainTodayStop} mm/h)"];
         }
 
-        // Priorität: Außensensor -> Aktuelles Wetter -> Tagesprognose
         $effectiveMaxTemp = $effectiveCurrentTemp !== null ? max($todayMax, $effectiveCurrentTemp) : $todayMax;
         $effectiveHumidity = $effectiveCurrentHum ?? $todayHum;
         $effectiveRainToday = max($todayRain, $currentRain ?? 0.0);
@@ -572,12 +744,10 @@ class Bewaesserung extends IPSModule
             $factor -= 0.15;
         }
 
-        // Morgen kräftiger Regen angekündigt und Boden noch nicht sehr trocken -> heute dämpfen
         if ($tomorrowRain >= $rainTomorrowDampen && ($soilMoisturePct === null || $soilMoisturePct >= ($maxMoisture - 20.0))) {
             $factor *= 0.5;
         }
 
-        // Mehrere heiße Tage in der Wochenvorschau -> moderat anheben
         if ($heatDaysCount >= $heatWeekDays && $factor > 0.0) {
             $factor += 0.10;
         }
@@ -604,7 +774,7 @@ class Bewaesserung extends IPSModule
         $startMinute = max(0, min(59, $this->ReadPropertyInteger('IrrigationStartMinute')));
 
         $todayStart = mktime($startHour, $startMinute, 0, (int) date('n', $now), (int) date('j', $now), (int) date('Y', $now));
-        $windowEnd = $todayStart + 7200; // 2-Stunden-Fenster ab Startzeit
+        $windowEnd = $todayStart + 7200;
 
         return ($now >= $todayStart && $now <= $windowEnd);
     }
@@ -668,7 +838,7 @@ class Bewaesserung extends IPSModule
 
             $baseIntervalDays = max(0, (int) GetValueInteger($intervalVarID));
             if ($baseIntervalDays <= 0) {
-                continue; // 0 = Intervall-Automatik für dieses Beet deaktiviert
+                continue;
             }
 
             $effectiveIntervalDays = $this->computeEffectiveIntervalDays($baseIntervalDays, $forecastDays);
@@ -750,21 +920,21 @@ class Bewaesserung extends IPSModule
     private function syncValveTransitionsAndTargets(): void
     {
         $configs = [
-            ['valve1', 'Valve1VariableID', 'Valve1ConsumptionVariableID', 'Valve1TargetVariableID', 'Valve1LastWatered'],
-            ['valve2', 'Valve2VariableID', 'Valve2ConsumptionVariableID', 'Valve2TargetVariableID', 'Valve2LastWatered'],
-            ['valve3', 'Valve3VariableID', 'Valve3ConsumptionVariableID', 'Valve3TargetVariableID', 'Valve3LastWatered'],
+            [1, 'valve1', 'Beet 1', 'Valve1Name', 'Valve1VariableID', 'Valve1ConsumptionVariableID', 'Valve1TargetVariableID', 'Valve1MoistureVariableID', 'Valve1LastWatered'],
+            [2, 'valve2', 'Beet 2', 'Valve2Name', 'Valve2VariableID', 'Valve2ConsumptionVariableID', 'Valve2TargetVariableID', 'Valve2MoistureVariableID', 'Valve2LastWatered'],
+            [3, 'valve3', 'Beet 3', 'Valve3Name', 'Valve3VariableID', 'Valve3ConsumptionVariableID', 'Valve3TargetVariableID', 'Valve3MoistureVariableID', 'Valve3LastWatered'],
         ];
 
-        foreach ($configs as [$key, $propValve, $propCons, $propTarget, $lastWateredIdent]) {
+        foreach ($configs as [$bedIndex, $key, $defaultName, $propName, $propValve, $propCons, $propTarget, $propMoisture, $lastWateredIdent]) {
             $valveID = $this->ReadPropertyInteger($propValve);
             $consID = $this->ReadPropertyInteger($propCons);
             $targetVarID = $this->ReadPropertyInteger($propTarget);
+            $moistureVarID = $this->ReadPropertyInteger($propMoisture);
 
             $isOpen = ($valveID > 0 && IPS_VariableExists($valveID))
                 ? (bool) GetValue($valveID)
                 : false;
 
-            // Sollmenge erreicht -> Ventil schließen
             if (
                 $isOpen
                 && $valveID > 0 && IPS_VariableExists($valveID)
@@ -782,9 +952,17 @@ class Bewaesserung extends IPSModule
 
             $wasOpen = $this->lastActiveStates[$key] ?? false;
 
-            // Wechsel von Ein auf Aus -> Zeitpunkt "Zuletzt bewässert" speichern
+            // Wechsel von Ein auf Aus -> "Zuletzt bewässert" speichern & CSV-Eintrag schreiben
             if ($wasOpen && !$isOpen) {
                 $this->recordLastWatered($lastWateredIdent);
+                $this->logCompletedIrrigation(
+                    $bedIndex,
+                    $propName,
+                    $defaultName,
+                    $consID,
+                    $targetVarID,
+                    $moistureVarID
+                );
             }
 
             $this->lastActiveStates[$key] = $isOpen;
@@ -862,7 +1040,6 @@ class Bewaesserung extends IPSModule
 
         if ($nextDueAt !== null && $nextDueAt > $now) {
             $diffHours = ($nextDueAt - $now) / 3600.0;
-            $timeLabel = date('d.m. H:i', $nextDueAt);
 
             $todayKey = date('Y-m-d', $now);
             $tomorrowKey = date('Y-m-d', $now + 86400);
@@ -884,7 +1061,6 @@ class Bewaesserung extends IPSModule
             return "Nächste Gießzeit: {$dayWord} {$clockWord} Uhr ({$relText})";
         }
 
-        // Intervall ist fällig bzw. erreicht: prüfen, ob heute gesperrt oder freigegeben
         if ($waterFactor <= 0.0) {
             $shortReason = trim($evalReason) !== '' ? $evalReason : 'Bedingungen nicht erfüllt';
             return "Heute kein Gießen – {$shortReason}";
@@ -1056,7 +1232,6 @@ class Bewaesserung extends IPSModule
             'Außenluftfeuchte'
         );
 
-        // Priorität: Lokaler Außensensor -> Aktuelles Wetter -> Tagesprognose
         $effectiveOutdoorTemp = $sensorOutdoorTemp
             ?? ($currentWeather['temp'] ?? null)
             ?? ($forecastDays[0]['temp'] ?? $forecastDays[0]['tempMax'] ?? null);
@@ -1065,7 +1240,6 @@ class Bewaesserung extends IPSModule
             ?? ($currentWeather['humidityPct'] ?? null)
             ?? ($forecastDays[0]['humidityPct'] ?? null);
 
-        // Für die Kachel-Anzeige: aktuelles Wetter bevorzugen, fehlende Felder aus Tagesprognose ergänzen
         $displayWeather = null;
         if ($currentWeather !== null || !empty($forecastDays)) {
             $baseForecast = $forecastDays[0] ?? [];
@@ -1118,7 +1292,7 @@ class Bewaesserung extends IPSModule
             'weather'         => $displayWeather,
             'valves'          => $valves,
             'lastDecision'    => $lastDecision,
-            'autoIrrigation' => $this->isAutoIrrigationEnabled()
+            'autoIrrigation'  => $this->isAutoIrrigationEnabled(),
         ], JSON_THROW_ON_ERROR);
     }
 
@@ -1170,7 +1344,7 @@ class Bewaesserung extends IPSModule
         if ($varID > 0 && IPS_VariableExists($varID)) {
             SetValueString($varID, $line);
         }
-    } 
+    }
 
     private function isAutoIrrigationEnabled(): bool
     {
