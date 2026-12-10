@@ -5,75 +5,233 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
     :root {
-        --glass-bg: rgba(255, 255, 255, 0.06);
-        --glass-border: rgba(255, 255, 255, 0.14);
         --tank-rim: rgba(180, 215, 245, 0.45);
-        --tank-shadow: rgba(15, 23, 42, 0.35);
         --water-top: #38bdf8;
         --water-mid: #0284c7;
         --water-deep: #1e3a8a;
         --wave-back: rgba(125, 211, 252, 0.42);
         --wave-front: rgba(56, 189, 248, 0.78);
-        --text-main: currentColor;
-        --text-muted: rgba(148, 163, 184, 0.9);
+        --text-main: #0f172a;
+        --text-muted: #334155;
         --accent-glow: rgba(56, 189, 248, 0.25);
+        --hose-idle: rgba(148, 163, 184, 0.32);
+        --hose-active: #38bdf8;
+        --valve-on: #10b981;
     }
 
-    * {
+    *, *::before, *::after {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
     }
 
-    body {
+    html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: transparent;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
         color: var(--text-main);
-        background: transparent;
-        width: 100vw;
-        height: 100vh;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 14px;
     }
 
     .card {
         position: relative;
         width: 100%;
         height: 100%;
-        max-width: 560px;
-        max-height: 240px;
-        border-radius: 22px;
+        max-height: 100%;
+        box-sizing: border-box;
+        overflow: hidden;
         background:
             radial-gradient(circle at 18% 20%, var(--accent-glow), transparent 55%),
             linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-        border: 1px solid var(--glass-border);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-        padding: 16px 22px;
-        box-shadow: 0 12px 32px -12px var(--tank-shadow);
-    }
-
-    .barrel-stage {
-        position: relative;
-        flex: 0 0 auto;
-        height: 100%;
-        max-height: 190px;
-        aspect-ratio: 3 / 4;
         display: flex;
         align-items: center;
         justify-content: center;
+        gap: clamp(12px, 2vw, 24px);
+        padding: 12px 12px 12px 48px;
     }
 
-    svg {
-        width: 100%;
+    .info-panel {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+        min-width: 175px;
+        max-width: 240px;
+    }
+
+    .auto-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: fit-content;
+        min-width: 118px;
+        padding: 4px 10px;
+        margin-bottom: 2px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(148, 163, 184, 0.14);
+        color: var(--text-main);
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .auto-btn.is-active {
+        background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+        border-color: #4ade80;
+        color: #ffffff;
+    }
+
+    .eyebrow {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+
+    .percent-row {
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+    }
+
+    #levelPercent {
+        font-size: clamp(1.6rem, 3.4vw, 2.3rem);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+    }
+
+    .percent-unit {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    #levelLiters {
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: var(--text-muted);
+    }
+
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: rgba(148, 163, 184, 0.12);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        width: fit-content;
+    }
+
+    .badge-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--water-top);
+        box-shadow: 0 0 8px var(--water-top);
+    }
+
+    .tile-last-decision {
+        margin-top: 4px;
+        font-size: 0.68rem;
+        line-height: 1.3;
+        color: var(--text-muted);
+        word-break: break-word;
+    }
+
+    .climate-weather-box {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .weather-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .weather-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: rgba(148, 163, 184, 0.12);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .weather-info {
+        min-width: 0;
+        line-height: 1.25;
+    }
+
+    .weather-text {
+        font-size: 0.8rem;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .weather-rain {
+        font-size: 0.74rem;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .weather-rain strong {
+        color: #7dd3fc;
+        font-weight: 700;
+    }
+
+    .climate-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 0.75rem;
+        line-height: 1.25;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .climate-row strong {
+        color: var(--text-main);
+        font-weight: 700;
+    }
+
+    .system-stage {
+        flex: 1 1 auto;
+        width: auto;
         height: 100%;
-        overflow: visible;
+        min-width: 220px;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .system-stage svg {
+        width: auto;
+        height: 100%;
+        max-width: 100%;
+        max-height: 100%;
+        display: block;
     }
 
     .water-group {
@@ -133,110 +291,516 @@
         stroke-width: 1;
     }
 
-    .info-panel {
-        flex: 1 1 auto;
-        min-width: 0;
+    .hose {
+        fill: none;
+        stroke: var(--hose-idle);
+        stroke-width: 5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: stroke 0.35s ease, filter 0.35s ease;
+    }
+
+    .hose.active {
+        stroke: var(--hose-active);
+        filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+    }
+
+    .flow-dash {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.9);
+        stroke-width: 2.2;
+        stroke-dasharray: 5 9;
+        stroke-linecap: round;
+        opacity: 0;
+        animation: flowMove 1.1s linear infinite;
+        transition: opacity 0.3s ease;
+    }
+
+    .flow-dash.active {
+        opacity: 1;
+    }
+
+    @keyframes flowMove {
+        to {
+            stroke-dashoffset: -14;
+        }
+    }
+
+    .manifold-box {
+        fill: rgba(148, 163, 184, 0.18);
+        stroke: var(--tank-rim);
+        stroke-width: 2;
+    }
+
+    .valve-symbol {
+        cursor: pointer;
+        transition: opacity 0.25s ease, transform 0.15s ease;
+    }
+
+    .valve-symbol:hover:not(.disabled) {
+        transform: scale(1.06);
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .valve-symbol.disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+
+    .valve-body {
+        fill: rgba(30, 41, 59, 0.88);
+        stroke: var(--tank-rim);
+        stroke-width: 1.8;
+        transition: stroke 0.3s ease, fill 0.3s ease;
+    }
+
+    .valve-symbol.active .valve-body {
+        fill: rgba(6, 78, 59, 0.92);
+        stroke: var(--valve-on);
+    }
+
+    .valve-stem {
+        stroke: var(--tank-rim);
+        stroke-width: 2;
+        stroke-linecap: round;
+        transition: stroke 0.3s ease;
+    }
+
+    .valve-symbol.active .valve-stem {
+        stroke: var(--valve-on);
+    }
+
+    .valve-cap {
+        fill: rgba(148, 163, 184, 0.35);
+        stroke: var(--tank-rim);
+        stroke-width: 1.5;
+        transition: fill 0.3s ease, stroke 0.3s ease, filter 0.3s ease;
+    }
+
+    .valve-symbol.active .valve-cap {
+        fill: var(--valve-on);
+        stroke: #a7f3d0;
+        filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.75));
+    }
+
+    .pipe-label {
+        font-size: 9px;
+        font-weight: 400;
+        fill: currentColor;
+        opacity: 0.78;
+        transition: opacity 0.25s ease, fill 0.25s ease;
+    }
+
+    .pipe-label.active {
+        opacity: 1;
+        fill: #7dd3fc;
+    }
+
+    .valves-panel {
+        flex: 0 1 225px;
+        min-width: 205px;
+        max-width: 265px;
+        height: 100%;
+        min-height: 0;
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        gap: 10px;
+        justify-content: space-evenly;
+        gap: 4px;
+        margin-left: 42px;
+        margin-right: 42px;
     }
 
-    .eyebrow {
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--text-muted);
-    }
-
-    .percent-row {
+    .valve-item {
+        flex: 0 1 auto;
+        min-height: 0;
         display: flex;
-        align-items: baseline;
-        gap: 8px;
+        flex-direction: column;
+        gap: 3px;
+        padding: 2px 4px;
+        border-radius: 8px;
+        background: rgba(148, 163, 184, 0.05);
+        border: 1px solid rgba(148, 163, 184, 0.14);
     }
 
-    #levelPercent {
-        font-size: clamp(2rem, 5vw, 2.8rem);
-        font-weight: 800;
-        line-height: 1;
-        letter-spacing: -0.03em;
-    }
-
-    .percent-unit {
-        font-size: 1.05rem;
-        font-weight: 600;
-        color: var(--text-muted);
-    }
-
-    #levelLiters {
-        font-size: 0.95rem;
-        font-weight: 500;
-        color: var(--text-muted);
-    }
-
-    .badges {
+    .valve-meta {
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 2px;
-    }
-
-    .badge {
-        display: inline-flex;
+        justify-content: space-between;
         align-items: center;
         gap: 6px;
-        padding: 6px 11px;
-        border-radius: 999px;
-        font-size: 0.88rem;
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .valve-meta strong {
+        color: var(--text-main);
+        font-weight: 700;
+    }
+
+    .valve-schedule-hint {
+        font-size: 0.69rem;
         font-weight: 600;
-        background: rgba(148, 163, 184, 0.12);
-        border: 1px solid rgba(148, 163, 184, 0.2);
+        line-height: 1.25;
+        color: var(--text-main);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    .badge-dot {
-        width: 8px;
-        height: 8px;
+    .valve-reason {
+        font-size: 0.67rem;
+        line-height: 1.25;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .valve-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        min-height: 30px;
+        padding: 4px 10px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        color: #14532d;
+        background: linear-gradient(180deg, #f0fdf4 0%, #bbf7d0 100%);
+        border: 1px solid #86efac;
+        border-radius: 999px;
+        box-shadow:
+            0 2px 6px rgba(22, 163, 74, 0.16),
+            inset 0 1px 0 rgba(255, 255, 255, 0.88);
+        cursor: pointer;
+        transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .valve-btn * {
+        color: inherit !important;
+        opacity: 1 !important;
+    }
+
+    .valve-btn:hover:not(:disabled) {
+        background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+        border-color: #4ade80;
+        box-shadow:
+            0 4px 12px rgba(22, 163, 74, 0.25),
+            inset 0 1px 0 #ffffff;
+        transform: translateY(-1px);
+    }
+
+    .valve-btn:active:not(:disabled) {
+        transform: translateY(0) scale(0.97);
+        box-shadow: 0 1px 3px rgba(20, 83, 45, 0.22);
+    }
+
+    .valve-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+
+    .valve-btn.is-open {
+        color: #ffffff;
+        background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+        border-color: #4ade80;
+        box-shadow:
+            0 4px 12px rgba(22, 163, 74, 0.42),
+            inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .valve-btn.is-open:hover:not(:disabled) {
+        background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+    }
+
+    .valve-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .valve-led {
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
-        background: var(--water-top);
-        box-shadow: 0 0 8px var(--water-top);
+        flex: 0 0 auto;
+        background: rgba(148, 163, 184, 0.45);
+        transition: background 0.25s ease, box-shadow 0.25s ease;
     }
 
-    @media (max-width: 380px) {
+    .valve-btn.is-open .valve-led {
+        background: var(--valve-on);
+        box-shadow: 0 0 8px var(--valve-on);
+    }
+
+    .valve-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .valve-state {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.16);
+        color: var(--text-muted);
+        flex: 0 0 auto;
+    }
+
+    .valve-btn.is-open .valve-state {
+        background: rgba(16, 185, 129, 0.25);
+        color: #6ee7b7;
+    }
+
+    .target-row {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        font-size: 0.95rem;
+        font-weight: 400;
+        gap: 4px;
+        color: #1e293b;
+    }
+
+    .target-row.disabled {
+        opacity: 0.38;
+        pointer-events: none;
+    }
+
+    .target-controls {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        width: 100%;
+    }
+
+    .step-btn {
+        width: 34px;
+        height: 36px;
+        font-size: 1rem;
+        font-weight: 700;
+        border-radius: 6px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(148, 163, 184, 0.14);
+        color: #0f172a;
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .step-btn:hover {
+        background: #cbd5e1;
+        border-color: #64748b;
+    }
+
+    .target-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: auto;
+        height: 36px;
+        padding: 0 6px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        border-radius: 6px;
+        border: 1px solid #94a3b8;
+        background: #ffffff;
+        color: #0f172a;
+        text-align: center;
+        box-sizing: border-box;
+    }
+
+    .target-input:focus {
+        outline: none;
+        border-color: #0284c7;
+        box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+    }
+
+    @media (max-width: 640px) {
         .card {
             flex-direction: column;
-            max-height: none;
-            padding: 14px;
-            gap: 10px;
+            overflow-y: auto;
+            gap: 8px;
+            padding: 12px;
+        }
+        .info-panel {
+            align-items: center;
             text-align: center;
+            max-width: none;
         }
-        .barrel-stage {
-            max-height: 135px;
+        .system-stage {
+            width: 100%;
+            height: 145px;
+            flex: 0 0 auto;
         }
-        .percent-row, .badges {
-            justify-content: center;
+        .valves-panel {
+            width: 100%;
+            max-width: none;
+            height: auto;
+            margin-left: 0;
+            margin-right: 0;
         }
+    }
+
+    /* Leitungen & Hochbeet-Stil */
+    .pipe-line {
+        stroke: #64748b;
+        stroke-width: 3;
+        fill: none;
+        transition: stroke 0.2s ease;
+    }
+
+    .bed-drop {
+        fill: #38bdf8;
+        opacity: 0.85;
+        transition: opacity 0.25s ease;
+    }
+
+    .bed-label {
+        fill: #f8fafc;
+        font-size: 8.5px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+    }
+
+    .bed-moisture {
+        fill: #38bdf8;
+        font-size: 9px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .bed-group.is-open .bed-moisture {
+        fill: #e0f2fe;
+    }
+
+    .bed-group.is-open .bed-drop {
+        opacity: 1;
+    }
+
+    .sb-frame-main {
+        fill: #8c5630;
+        stroke: #452410;
+        stroke-width: 1.1;
+    }
+
+    .sb-frame-rim {
+        fill: #a4683e;
+        stroke: #452410;
+        stroke-width: 0.9;
+    }
+
+    .sb-soil {
+        fill: #3c2415;
+        stroke: #27150a;
+        stroke-width: 0.8;
+    }
+
+    .sb-leaf-light {
+        fill: #4ade80;
+        stroke: #15803d;
+        stroke-width: 0.45;
+    }
+
+    .sb-leaf-dark {
+        fill: #22c55e;
+        stroke: #14532d;
+        stroke-width: 0.45;
+    }
+
+    .sb-berry {
+        fill: #ef4444;
+        stroke: #7f1d1d;
+        stroke-width: 0.45;
+    }
+
+    .sb-flower-petal {
+        fill: #ffffff;
+        stroke: #cbd5e1;
+        stroke-width: 0.35;
+    }
+
+    .sb-seed {
+        fill: #fef08a;
+    }
+
+    .tom-stem {
+        stroke: #22c55e;
+        stroke-width: 1.1;
+        stroke-linecap: round;
+        fill: none;
+    }
+
+    .tom-fruit {
+        fill: #dc2626;
+        stroke: #7f1d1d;
+        stroke-width: 0.45;
+    }
+
+    .tom-shine {
+        fill: rgba(255, 255, 255, 0.45);
+    }
+
+    .zuc-fruit {
+        fill: #16a34a;
+        stroke: #14532d;
+        stroke-width: 0.5;
+    }
+
+    .zuc-stripe {
+        stroke: #86efac;
+        stroke-width: 0.45;
+        stroke-linecap: round;
+        fill: none;
+        opacity: 0.7;
+    }
+
+    .bed-group.is-open .sb-frame-main,
+    .bed-group.is-open .sb-frame-rim {
+        stroke: #38bdf8;
     }
 </style>
 </head>
 <body>
     <div class="card" id="container">
-        <div class="barrel-stage">
-            <svg viewBox="0 0 150 200" role="img" aria-label="Kunstvolle Regentonne mit Füllstandsanzeige">
+        <div class="info-panel">
+            <button type="button" class="auto-btn" id="btn-autoIrrigation" onclick="toggleAutoIrrigation()">
+                <span>Automatik</span>
+                <span id="state-autoIrrigation">Aus</span>
+            </button>
+            <div class="eyebrow">Regentonne</div>
+            <div class="percent-row">
+                <span id="levelPercent">0.0</span>
+                <span class="percent-unit">%</span>
+            </div>
+            <div id="levelLiters">0.0 / 200 l</div>
+            <div class="badge">
+                <span class="badge-dot" id="statusDot"></span>
+                <span id="temperature">-- °C</span>
+            </div>
+            <div class="tile-last-decision" id="lastDecisionBox"></div>
+        </div>
+
+        <div class="system-stage">
+            <svg viewBox="0 -46 480 256" role="img" aria-label="Regentonne mit Auslass, Schlauchverbindung zum Verteiler, 3 Wasserventilen und 3 Beeten">
                 <defs>
-                    <!-- Form der Regentonne -->
                     <clipPath id="barrelShape">
-                        <rect x="27" y="24" width="96" height="154" rx="22" ry="22" />
+                        <rect x="22" y="34" width="94" height="146" rx="21" ry="21" />
                     </clipPath>
 
-                    <!-- Wasser-Farbverlauf -->
                     <linearGradient id="waterGradient" x1="0" y1="0" x2="0" y2="1">
                         <stop id="gradStopTop" offset="0%" stop-color="#38bdf8" />
                         <stop id="gradStopMid" offset="55%" stop-color="#0284c7" />
                         <stop id="gradStopDeep" offset="100%" stop-color="#1e3a8a" />
                     </linearGradient>
 
-                    <!-- Glas-/Lichtreflex über die Tonne -->
                     <linearGradient id="glassReflection" x1="0" y1="0" x2="1" y2="0">
                         <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
                         <stop offset="22%" stop-color="#ffffff" stop-opacity="0.06" />
@@ -244,178 +808,723 @@
                         <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14" />
                     </linearGradient>
 
-                    <!-- Boden-Schatten -->
                     <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
                         <stop offset="0%" stop-color="#020617" stop-opacity="0.45" />
                         <stop offset="100%" stop-color="#020617" stop-opacity="0" />
                     </radialGradient>
                 </defs>
 
-                <!-- Schatten unter der Tonne -->
-                <ellipse cx="75" cy="186" rx="46" ry="8" fill="url(#floorShadow)" />
+                <ellipse cx="69" cy="189" rx="45" ry="7" fill="url(#floorShadow)" />
+                <rect x="32" y="26" width="74" height="11" rx="5.5" fill="rgba(148, 163, 184, 0.22)" stroke="var(--tank-rim)" stroke-width="1.5" />
 
-                <!-- Deckel / Oberer Rand -->
-                <rect x="37" y="16" width="76" height="12" rx="6" fill="rgba(148, 163, 184, 0.22)" stroke="var(--tank-rim)" stroke-width="1.5" />
+                <!-- Klima- & Wetter-Box oben links neben dem großen Wettersymbol -->
+                <g id="svgWeatherBox" pointer-events="none">
+                    <text id="svgWeatherText" x="312" y="-44" text-anchor="end" font-size="7.5" font-weight="700" fill="currentColor">--</text>
+                    <text id="svgRainValue" x="312" y="-24" text-anchor="end" font-size="6.8" fill="currentColor">Regen: 0.0 mm/h</text>
+                    <text id="svgOutdoorClimate" x="242" y="-44" text-anchor="end" font-size="6.8" fill="currentColor">Außen: -- °C · -- %</text>
+                </g>
 
-                <!-- Tonnenkörper -->
+                <g id="svgWeatherIcon" transform="translate(350, -62) scale(1.15)" pointer-events="none"></g>
+
                 <g clip-path="url(#barrelShape)">
-                    <!-- Dunkler Innenraum -->
-                    <rect x="27" y="24" width="96" height="154" fill="rgba(15, 23, 42, 0.28)" />
+                    <rect x="22" y="34" width="94" height="146" fill="rgba(15, 23, 42, 0.28)" />
 
-                    <!-- Subtile Skalenmarkierungen an der Tonne -->
                     <g stroke="rgba(255,255,255,0.16)" stroke-width="1.5">
-                        <line x1="27" y1="62" x2="40" y2="62" />
-                        <line x1="27" y1="101" x2="43" y2="101" />
-                        <line x1="27" y1="140" x2="40" y2="140" />
+                        <line x1="22" y1="70" x2="35" y2="70" />
+                        <line x1="22" y1="107" x2="38" y2="107" />
+                        <line x1="22" y1="144" x2="35" y2="144" />
                     </g>
 
-                    <!-- Dynamisch verschobener Wasserkörper (y=178 ist 0%, y=24 ist 100%) -->
-                    <g id="waterGroup" class="water-group" transform="translate(0, 154)">
-                        <!-- Hintere Welle -->
+                    <g id="waterGroup" class="water-group" transform="translate(0, 146)">
                         <path class="wave-back"
                               d="M -20,-5 Q 5,-13 30,-5 T 80,-5 T 130,-5 T 180,-5 L 180,180 L -20,180 Z"
                               fill="var(--wave-back)" />
 
-                        <!-- Hauptwasserfläche -->
                         <rect x="-20" y="0" width="200" height="180" fill="url(#waterGradient)" />
 
-                        <!-- Vordere animierte Welle -->
                         <path class="wave-front"
                               d="M -20,0 Q 10,-8 38,0 T 94,0 T 150,0 T 190,0 L 190,30 L -20,30 Z"
                               fill="var(--wave-front)" />
 
-                        <!-- Aufsteigende Bläschen -->
-                        <circle class="bubble" cx="52" cy="45" r="2.6" style="--dur: 4.2s; --delay: 0.2s;" />
-                        <circle class="bubble" cx="78" cy="58" r="3.4" style="--dur: 5.1s; --delay: 1.4s;" />
-                        <circle class="bubble" cx="101" cy="40" r="2.2" style="--dur: 3.7s; --delay: 2.1s;" />
-                        <circle class="bubble" cx="65" cy="70" r="1.9" style="--dur: 4.6s; --delay: 0.9s;" />
+                        <circle class="bubble" cx="48" cy="45" r="2.6" style="--dur: 4.2s; --delay: 0.2s;" />
+                        <circle class="bubble" cx="74" cy="58" r="3.4" style="--dur: 5.1s; --delay: 1.4s;" />
+                        <circle class="bubble" cx="98" cy="40" r="2.2" style="--dur: 3.7s; --delay: 2.1s;" />
+                        <circle class="bubble" cx="61" cy="70" r="1.9" style="--dur: 4.6s; --delay: 0.9s;" />
                     </g>
 
-                    <!-- Glasglanz über die gesamte Tonne -->
-                    <rect x="27" y="24" width="96" height="154" fill="url(#glassReflection)" pointer-events="none" />
+                    <rect x="22" y="34" width="94" height="146" fill="url(#glassReflection)" pointer-events="none" />
                 </g>
 
-                <!-- Dekorative Fassreifen -->
-                <path class="hoop" d="M 27,68 Q 75,76 123,68" />
-                <path class="hoop-highlight" d="M 27,69.5 Q 75,77.5 123,69.5" />
-                <path class="hoop" d="M 27,134 Q 75,142 123,134" />
-                <path class="hoop-highlight" d="M 27,135.5 Q 75,143.5 123,135.5" />
+                <path class="hoop" d="M 22,76 Q 69,84 116,76" />
+                <path class="hoop-highlight" d="M 22,77.5 Q 69,85.5 116,77.5" />
+                <path class="hoop" d="M 22,138 Q 69,146 116,138" />
+                <path class="hoop-highlight" d="M 22,139.5 Q 69,147.5 116,139.5" />
 
-                <!-- Außenkontur der Regentonne -->
-                <rect x="27" y="24" width="96" height="154" rx="22" ry="22"
-                      fill="none" stroke="var(--tank-rim)" stroke-width="2.2" />
+                <rect x="115" y="153" width="17" height="12" rx="3" fill="rgba(148, 163, 184, 0.28)" stroke="var(--tank-rim)" stroke-width="1.6" />
+                <line x1="128" y1="152" x2="128" y2="166" stroke="var(--tank-rim)" stroke-width="2" />
+
+                <path id="hoseMain" class="hose" d="M 132,159 L 178,159 Q 196,159 196,141 L 196,108" />
+                <path id="flowMain" class="flow-dash" d="M 132,159 L 178,159 Q 196,159 196,141 L 196,108" />
+
+                <rect x="184" y="44" width="24" height="132" rx="7" class="manifold-box" />
+                <circle cx="196" cy="62" r="3.2" fill="var(--tank-rim)" />
+                <circle cx="196" cy="110" r="3.2" fill="var(--tank-rim)" />
+                <circle cx="196" cy="158" r="3.2" fill="var(--tank-rim)" />
+
+                <!-- Leitungsabgang 1 + Beet 1 (Erdbeer-Hochbeet) -->
+                <g class="bed-group" id="bed-valve1" data-bed="1">
+                    <path id="hoseValve1Pre" class="hose" d="M 208,62 L 250,62" />
+                    <path id="hoseValve1Post" class="hose pipe-line" d="M 268,62 L 314,62" />
+                    <path id="flowValve1" class="flow-dash" d="M 208,62 L 314,62" />
+                    <g id="symbol-valve1" class="valve-symbol" transform="translate(259, 62)" onclick="toggleValve('valve1')">
+                        <line class="valve-stem" x1="0" y1="0" x2="0" y2="-11" />
+                        <rect class="valve-cap" x="-7" y="-14" width="14" height="4.5" rx="2" />
+                        <polygon class="valve-body" points="-9,-6 9,-6 0,0" />
+                        <polygon class="valve-body" points="-9,6 9,6 0,0" />
+                    </g>
+                    <text id="consumption-valve1" class="pipe-label" x="259" y="44" text-anchor="middle"></text>
+
+                    <g transform="translate(314, 24)">
+                        <polygon points="3,16 103,16 106,24 0,24" class="sb-frame-rim" />
+                        <polygon points="6,18 100,18 102,23 4,23" class="sb-soil" />
+
+                        <g transform="translate(18, 2)">
+                            <path d="M8,15 C2,10 1,5 6,4 C8,7 8,11 8,15 Z" class="sb-leaf-dark" />
+                            <path d="M8,15 C14,10 15,5 10,4 C8,7 8,11 8,15 Z" class="sb-leaf-light" />
+                            <path d="M8,15 C7,8 5,3 8,1 C11,3 9,8 8,15 Z" class="sb-leaf-light" />
+                            <circle cx="8" cy="7" r="2.2" class="sb-flower-petal" />
+                            <circle cx="8" cy="7" r="0.8" class="sb-seed" />
+                            <path d="M2.5,11 C0.5,13 1.5,17.5 4.2,18.5 C6.8,17.5 7.5,13 5.5,11 Z" class="sb-berry" />
+                            <circle cx="3.8" cy="14.5" r="0.45" class="sb-seed" />
+                            <path d="M11.5,12 C9.5,14 10.5,18.5 13.2,19.5 C15.8,18.5 16.5,14 14.5,12 Z" class="sb-berry" />
+                            <circle cx="13" cy="15.5" r="0.45" class="sb-seed" />
+                        </g>
+
+                        <g transform="translate(46, 0)">
+                            <path d="M8,17 C2,11 1,6 6,5 C8,8 8,12 8,17 Z" class="sb-leaf-light" />
+                            <path d="M8,17 C14,11 15,6 10,5 C8,8 8,12 8,17 Z" class="sb-leaf-dark" />
+                            <path d="M8,17 C6,9 4,3 8,1 C12,3 10,9 8,17 Z" class="sb-leaf-light" />
+                            <circle cx="8" cy="7.5" r="2.3" class="sb-flower-petal" />
+                            <circle cx="8" cy="7.5" r="0.85" class="sb-seed" />
+                            <path d="M3,13 C1,15 2,19.5 4.8,20.5 C7.5,19.5 8.2,15 6.2,13 Z" class="sb-berry" />
+                            <circle cx="4.5" cy="16.5" r="0.45" class="sb-seed" />
+                            <path d="M11,12 C9,14 10,18.5 12.8,19.5 C15.5,18.5 16.2,14 14.2,12 Z" class="sb-berry" />
+                            <circle cx="12.5" cy="15.5" r="0.45" class="sb-seed" />
+                        </g>
+
+                        <g transform="translate(74, 2)">
+                            <path d="M8,15 C2,10 1,5 6,4 C8,7 8,11 8,15 Z" class="sb-leaf-dark" />
+                            <path d="M8,15 C14,10 15,5 10,4 C8,7 8,11 8,15 Z" class="sb-leaf-light" />
+                            <path d="M8,15 C7,8 6,3 9,1 C12,3 10,8 8,15 Z" class="sb-leaf-light" />
+                            <circle cx="8" cy="7" r="2.2" class="sb-flower-petal" />
+                            <circle cx="8" cy="7" r="0.8" class="sb-seed" />
+                            <path d="M3,12 C1,14 2,18.5 4.8,19.5 C7.5,18.5 8.2,14 6.2,12 Z" class="sb-berry" />
+                            <circle cx="4.5" cy="15.5" r="0.45" class="sb-seed" />
+                            <path d="M11.5,11 C9.5,13 10.5,17.5 13.2,18.5 C15.8,17.5 16.5,13 14.5,11 Z" class="sb-berry" />
+                            <circle cx="13" cy="14.5" r="0.45" class="sb-seed" />
+                        </g>
+
+                        <rect x="0" y="24" width="106" height="19" rx="2.5" class="sb-frame-main" />
+                        <line x1="1" y1="33.5" x2="105" y2="33.5" stroke="#452410" stroke-width="0.7" opacity="0.65" />
+                        <circle cx="4.5" cy="27" r="0.9" fill="#452410" />
+                        <circle cx="101.5" cy="27" r="0.9" fill="#452410" />
+                        <circle cx="4.5" cy="40" r="0.9" fill="#452410" />
+                        <circle cx="101.5" cy="40" r="0.9" fill="#452410" />
+
+                        <path d="M10.5,31.5 C10.5,31.5 7.5,35.5 7.5,37.5 A3,3 0 0 0 13.5,37.5 C13.5,35.5 10.5,31.5 10.5,31.5 Z" class="bed-drop" />
+                        <text id="moisture-valve1" x="16.5" y="37" text-anchor="start" class="bed-moisture">-- %</text>
+                        <text id="bed-label-valve1" x="98" y="37" text-anchor="end" class="bed-label">Beet 1</text>
+                    </g>
+                </g>
+
+                <!-- Leitungsabgang 2 + Beet 2 (Tomaten-Hochbeet) -->
+                <g class="bed-group" id="bed-valve2" data-bed="2">
+                    <path id="hoseValve2Pre" class="hose" d="M 208,110 L 250,110" />
+                    <path id="hoseValve2Post" class="hose pipe-line" d="M 268,110 L 314,110" />
+                    <path id="flowValve2" class="flow-dash" d="M 208,110 L 314,110" />
+                    <g id="symbol-valve2" class="valve-symbol" transform="translate(259, 110)" onclick="toggleValve('valve2')">
+                        <line class="valve-stem" x1="0" y1="0" x2="0" y2="-11" />
+                        <rect class="valve-cap" x="-7" y="-14" width="14" height="4.5" rx="2" />
+                        <polygon class="valve-body" points="-9,-6 9,-6 0,0" />
+                        <polygon class="valve-body" points="-9,6 9,6 0,0" />
+                    </g>
+                    <text id="consumption-valve2" class="pipe-label" x="259" y="92" text-anchor="middle"></text>
+
+                    <g transform="translate(314, 72)">
+                        <polygon points="3,16 103,16 106,24 0,24" class="sb-frame-rim" />
+                        <polygon points="6,18 100,18 102,23 4,23" class="sb-soil" />
+
+                        <g transform="translate(18, 2)">
+                            <path d="M8,16 L8,2" class="tom-stem" />
+                            <path d="M8,14 C2,9 1,4 6,3 C8,6 8,10 8,14 Z" class="sb-leaf-dark" />
+                            <path d="M8,14 C14,9 15,4 10,3 C8,6 8,10 8,14 Z" class="sb-leaf-light" />
+                            <path d="M8,7 C3,5 2,2 6,1 C8,3 8,5 8,7 Z" class="sb-leaf-light" />
+                            <circle cx="4.5" cy="14" r="2.8" class="tom-fruit" />
+                            <circle cx="3.8" cy="13.2" r="0.7" class="tom-shine" />
+                            <circle cx="11.5" cy="15.5" r="2.6" class="tom-fruit" />
+                            <circle cx="10.8" cy="14.7" r="0.65" class="tom-shine" />
+                        </g>
+
+                        <g transform="translate(46, 0)">
+                            <path d="M8,18 L8,2" class="tom-stem" />
+                            <path d="M8,15 C2,10 1,5 6,4 C8,7 8,11 8,15 Z" class="sb-leaf-light" />
+                            <path d="M8,15 C14,10 15,5 10,4 C8,7 8,11 8,15 Z" class="sb-leaf-dark" />
+                            <path d="M8,8 C3,6 2,2 6,1 C8,3 8,6 8,8 Z" class="sb-leaf-light" />
+                            <circle cx="4.5" cy="15.5" r="3.0" class="tom-fruit" />
+                            <circle cx="3.7" cy="14.6" r="0.75" class="tom-shine" />
+                            <circle cx="12" cy="14" r="2.7" class="tom-fruit" />
+                            <circle cx="11.2" cy="13.2" r="0.7" class="tom-shine" />
+                        </g>
+
+                        <g transform="translate(74, 2)">
+                            <path d="M8,16 L8,2" class="tom-stem" />
+                            <path d="M8,14 C2,9 1,4 6,3 C8,6 8,10 8,14 Z" class="sb-leaf-dark" />
+                            <path d="M8,14 C14,9 15,4 10,3 C8,6 8,10 8,14 Z" class="sb-leaf-light" />
+                            <path d="M8,7 C13,5 14,2 10,1 C8,3 8,5 8,7 Z" class="sb-leaf-light" />
+                            <circle cx="4.5" cy="15" r="2.6" class="tom-fruit" />
+                            <circle cx="3.8" cy="14.2" r="0.65" class="tom-shine" />
+                            <circle cx="11.5" cy="13.5" r="2.8" class="tom-fruit" />
+                            <circle cx="10.7" cy="12.7" r="0.7" class="tom-shine" />
+                        </g>
+
+                        <rect x="0" y="24" width="106" height="19" rx="2.5" class="sb-frame-main" />
+                        <line x1="1" y1="33.5" x2="105" y2="33.5" stroke="#452410" stroke-width="0.7" opacity="0.65" />
+                        <circle cx="4.5" cy="27" r="0.9" fill="#452410" />
+                        <circle cx="101.5" cy="27" r="0.9" fill="#452410" />
+                        <circle cx="4.5" cy="40" r="0.9" fill="#452410" />
+                        <circle cx="101.5" cy="40" r="0.9" fill="#452410" />
+
+                        <path d="M10.5,31.5 C10.5,31.5 7.5,35.5 7.5,37.5 A3,3 0 0 0 13.5,37.5 C13.5,35.5 10.5,31.5 10.5,31.5 Z" class="bed-drop" />
+                        <text id="moisture-valve2" x="16.5" y="37" text-anchor="start" class="bed-moisture">-- %</text>
+                        <text id="bed-label-valve2" x="98" y="37" text-anchor="end" class="bed-label">Beet 2</text>
+                    </g>
+                </g>
+
+                <!-- Leitungsabgang 3 + Beet 3 (Zucchini-Hochbeet) -->
+                <g class="bed-group" id="bed-valve3" data-bed="3">
+                    <path id="hoseValve3Pre" class="hose" d="M 208,158 L 250,158" />
+                    <path id="hoseValve3Post" class="hose pipe-line" d="M 268,158 L 314,158" />
+                    <path id="flowValve3" class="flow-dash" d="M 208,158 L 314,158" />
+                    <g id="symbol-valve3" class="valve-symbol" transform="translate(259, 158)" onclick="toggleValve('valve3')">
+                        <line class="valve-stem" x1="0" y1="0" x2="0" y2="-11" />
+                        <rect class="valve-cap" x="-7" y="-14" width="14" height="4.5" rx="2" />
+                        <polygon class="valve-body" points="-9,-6 9,-6 0,0" />
+                        <polygon class="valve-body" points="-9,6 9,6 0,0" />
+                    </g>
+                    <text id="consumption-valve3" class="pipe-label" x="259" y="140" text-anchor="middle"></text>
+
+                    <g transform="translate(314, 120)">
+                        <polygon points="3,16 103,16 106,24 0,24" class="sb-frame-rim" />
+                        <polygon points="6,18 100,18 102,23 4,23" class="sb-soil" />
+
+                        <g transform="translate(18, 2)">
+                            <path d="M8,15 C2,10 1,5 6,4 C8,7 8,11 8,15 Z" class="sb-leaf-dark" />
+                            <path d="M8,15 C14,10 15,5 10,4 C8,7 8,11 8,15 Z" class="sb-leaf-light" />
+                            <path d="M8,15 C6,8 4,3 8,1 C12,3 10,8 8,15 Z" class="sb-leaf-light" />
+                            <ellipse cx="9.5" cy="15.5" rx="6.5" ry="2.5" transform="rotate(-12 9.5 15.5)" class="zuc-fruit" />
+                            <path d="M5.5,15.5 L13.5,14.2" class="zuc-stripe" />
+                        </g>
+
+                        <g transform="translate(46, 0)">
+                            <path d="M8,17 C2,11 1,6 6,5 C8,8 8,12 8,17 Z" class="sb-leaf-light" />
+                            <path d="M8,17 C14,11 15,6 10,5 C8,8 8,12 8,17 Z" class="sb-leaf-dark" />
+                            <path d="M8,17 C7,9 5,3 8,1 C11,3 9,9 8,17 Z" class="sb-leaf-light" />
+                            <ellipse cx="9" cy="17" rx="7" ry="2.6" transform="rotate(8 9 17)" class="zuc-fruit" />
+                            <path d="M4.5,16.5 L13.5,17.6" class="zuc-stripe" />
+                        </g>
+
+                        <g transform="translate(74, 2)">
+                            <path d="M8,15 C2,10 1,5 6,4 C8,7 8,11 8,15 Z" class="sb-leaf-dark" />
+                            <path d="M8,15 C14,10 15,5 10,4 C8,7 8,11 8,15 Z" class="sb-leaf-light" />
+                            <path d="M8,15 C7,8 6,3 9,1 C12,3 10,8 8,15 Z" class="sb-leaf-light" />
+                            <ellipse cx="9.5" cy="15.5" rx="6.5" ry="2.5" transform="rotate(-10 9.5 15.5)" class="zuc-fruit" />
+                            <path d="M5.5,15.5 L13.5,14.3" class="zuc-stripe" />
+                        </g>
+
+                        <rect x="0" y="24" width="106" height="19" rx="2.5" class="sb-frame-main" />
+                        <line x1="1" y1="33.5" x2="105" y2="33.5" stroke="#452410" stroke-width="0.7" opacity="0.65" />
+                        <circle cx="4.5" cy="27" r="0.9" fill="#452410" />
+                        <circle cx="101.5" cy="27" r="0.9" fill="#452410" />
+                        <circle cx="4.5" cy="40" r="0.9" fill="#452410" />
+                        <circle cx="101.5" cy="40" r="0.9" fill="#452410" />
+
+                        <path d="M10.5,31.5 C10.5,31.5 7.5,35.5 7.5,37.5 A3,3 0 0 0 13.5,37.5 C13.5,35.5 10.5,31.5 10.5,31.5 Z" class="bed-drop" />
+                        <text id="moisture-valve3" x="16.5" y="37" text-anchor="start" class="bed-moisture">-- %</text>
+                        <text id="bed-label-valve3" x="98" y="37" text-anchor="end" class="bed-label">Beet 3</text>
+                    </g>
+                </g>
             </svg>
         </div>
 
-        <div class="info-panel">
-            <div class="eyebrow">Regentonne</div>
-            <div class="percent-row">
-                <span id="levelPercent">0.0</span>
-                <span class="percent-unit">%</span>
+        <div class="valves-panel" id="valvesPanel">
+            <div class="valve-item">
+                <button type="button" class="valve-btn" id="btn-valve1" onclick="toggleValve('valve1')">
+                    <span class="valve-left">
+                        <span class="valve-led"></span>
+                        <span class="valve-name" id="name-valve1">Beet 1</span>
+                    </span>
+                    <span class="valve-state" id="state-valve1">Aus</span>
+                </button>
+                <div class="valve-meta" style="display: flex; justify-content: space-between; font-size: 11px; margin-top: 4px; gap: 6px;">
+                    <span>Faktor: <strong id="factor-valve1">1.00x</strong></span>
+                    <span>Intervall: <strong id="effective-interval-valve1">-- d</strong></span>
+                </div>
+                <div class="valve-schedule-hint" id="schedule-valve1"></div>
+                <div id="reason-valve1" class="valve-reason" style="font-size: 10px; opacity: 0.8; margin-top: 2px; line-height: 1.25;"></div>
+                <div class="target-row" id="targetRow-1">
+                    <span>Soll (Liter):</span>
+                    <div class="target-controls">
+                        <button type="button" class="step-btn" onclick="stepTarget(1, -1)">-</button>
+                        <input type="number" class="target-input" id="targetInput-1" min="0" max="5000" step="0.5" value="0.0" onchange="commitTargetInput(1)">
+                        <button type="button" class="step-btn" onclick="stepTarget(1, 1)">+</button>
+                    </div>
+                </div>
             </div>
-            <div id="levelLiters">0.0 / 200 l</div>
-            <div class="badges">
-                <div class="badge">
-                    <span class="badge-dot" id="statusDot"></span>
-                    <span id="temperature">-- °C</span>
+
+            <div class="valve-item">
+                <button type="button" class="valve-btn" id="btn-valve2" onclick="toggleValve('valve2')">
+                    <span class="valve-left">
+                        <span class="valve-led"></span>
+                        <span class="valve-name" id="name-valve2">Beet 2</span>
+                    </span>
+                    <span class="valve-state" id="state-valve2">Aus</span>
+                </button>
+                <div class="valve-meta" style="display: flex; justify-content: space-between; font-size: 11px; margin-top: 4px; gap: 6px;">
+                    <span>Faktor: <strong id="factor-valve2">1.00x</strong></span>
+                    <span>Intervall: <strong id="effective-interval-valve2">-- d</strong></span>
+                </div>
+                <div class="valve-schedule-hint" id="schedule-valve2"></div>
+                <div id="reason-valve2" class="valve-reason" style="font-size: 10px; opacity: 0.8; margin-top: 2px; line-height: 1.25;"></div>
+                <div class="target-row" id="targetRow-2">
+                    <span>Soll (Liter):</span>
+                    <div class="target-controls">
+                        <button type="button" class="step-btn" onclick="stepTarget(2, -1)">-</button>
+                        <input type="number" class="target-input" id="targetInput-2" min="0" max="5000" step="0.5" value="0.0" onchange="commitTargetInput(2)">
+                        <button type="button" class="step-btn" onclick="stepTarget(2, 1)">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="valve-item">
+                <button type="button" class="valve-btn" id="btn-valve3" onclick="toggleValve('valve3')">
+                    <span class="valve-left">
+                        <span class="valve-led"></span>
+                        <span class="valve-name" id="name-valve3">Beet 3</span>
+                    </span>
+                    <span class="valve-state" id="state-valve3">Aus</span>
+                </button>
+                <div class="valve-meta" style="display: flex; justify-content: space-between; font-size: 11px; margin-top: 4px; gap: 6px;">
+                    <span>Faktor: <strong id="factor-valve3">1.00x</strong></span>
+                    <span>Intervall: <strong id="effective-interval-valve3">-- d</strong></span>
+                </div>
+                <div class="valve-schedule-hint" id="schedule-valve3"></div>
+                <div id="reason-valve3" class="valve-reason" style="font-size: 10px; opacity: 0.8; margin-top: 2px; line-height: 1.25;"></div>
+                <div class="target-row" id="targetRow-3">
+                    <span>Soll (Liter):</span>
+                    <div class="target-controls">
+                        <button type="button" class="step-btn" onclick="stepTarget(3, -1)">-</button>
+                        <input type="number" class="target-input" id="targetInput-3" min="0" max="5000" step="0.5" value="0.0" onchange="commitTargetInput(3)">
+                        <button type="button" class="step-btn" onclick="stepTarget(3, 1)">+</button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <script>
-        // y = 24 entspricht 100 % Füllung, y = 178 entspricht 0 % Füllung (Differenz = 154)
-        const WATER_FULL_Y = 24;
-        const WATER_EMPTY_Y = 178;
+<script>
+        const WATER_FULL_Y = 34;
+        const WATER_EMPTY_Y = 180;
         const WATER_RANGE = WATER_EMPTY_Y - WATER_FULL_Y;
 
-        function applyPalette(pct) {
-            const topStop = document.getElementById('gradStopTop');
-            const midStop = document.getElementById('gradStopMid');
-            const deepStop = document.getElementById('gradStopDeep');
-            const dot = document.getElementById('statusDot');
-            const root = document.documentElement;
+        const valveStates = {
+            valve1: { configured: false, active: false, targetConfigured: false, targetLiters: 0 },
+            valve2: { configured: false, active: false, targetConfigured: false, targetLiters: 0 },
+            valve3: { configured: false, active: false, targetConfigured: false, targetLiters: 0 },
+        };
 
-            if (pct <= 15) {
-                // Niedriger Stand: warmes Amber / Orange
-                topStop.setAttribute('stop-color', '#fbbf24');
-                midStop.setAttribute('stop-color', '#d97706');
-                deepStop.setAttribute('stop-color', '#78350f');
-                root.style.setProperty('--wave-back', 'rgba(251, 191, 36, 0.38)');
-                root.style.setProperty('--wave-front', 'rgba(245, 158, 11, 0.75)');
-                root.style.setProperty('--accent-glow', 'rgba(245, 158, 11, 0.24)');
-                if (dot) {
-                    dot.style.background = '#f59e0b';
-                    dot.style.boxShadow = '0 0 8px #f59e0b';
-                }
-            } else if (pct <= 45) {
-                // Mittlerer Stand: klares Türkis / Blau
-                topStop.setAttribute('stop-color', '#22d3ee');
-                midStop.setAttribute('stop-color', '#0284c7');
-                deepStop.setAttribute('stop-color', '#1e3a8a');
-                root.style.setProperty('--wave-back', 'rgba(34, 211, 238, 0.38)');
-                root.style.setProperty('--wave-front', 'rgba(14, 165, 233, 0.75)');
-                root.style.setProperty('--accent-glow', 'rgba(14, 165, 233, 0.22)');
-                if (dot) {
-                    dot.style.background = '#0ea5e9';
-                    dot.style.boxShadow = '0 0 8px #0ea5e9';
-                }
+        let autoIrrigationActive = false;
+
+        function syncBedState(bedIndex, isOpen) {
+            const bedEl = document.querySelector(`.bed-group[data-bed="${bedIndex}"]`);
+            if (!bedEl) return;
+            bedEl.classList.toggle("is-open", Boolean(isOpen));
+        }
+
+        function sendAction(ident, value) {
+            if (typeof window.ipsRequestAction === 'function') {
+                window.ipsRequestAction(ident, value);
+            } else if (typeof window.requestAction === 'function') {
+                window.requestAction(ident, value);
+            } else if (window.parent && typeof window.parent.ipsRequestAction === 'function') {
+                window.parent.ipsRequestAction(ident, value);
+            } else if (typeof window.ipsMessage === 'function') {
+                window.ipsMessage(JSON.stringify({ ident, value }));
+            } else if (window.parent && typeof window.parent.postMessage === 'function') {
+                window.parent.postMessage({ type: 'ips', ident, value }, '*');
             } else {
-                // Guter Füllstand: sattes Azurblau
-                topStop.setAttribute('stop-color', '#38bdf8');
-                midStop.setAttribute('stop-color', '#0284c7');
-                deepStop.setAttribute('stop-color', '#172554');
-                root.style.setProperty('--wave-back', 'rgba(125, 211, 252, 0.42)');
-                root.style.setProperty('--wave-front', 'rgba(56, 189, 248, 0.78)');
-                root.style.setProperty('--accent-glow', 'rgba(56, 189, 248, 0.26)');
-                if (dot) {
-                    dot.style.background = '#38bdf8';
-                    dot.style.boxShadow = '0 0 8px #38bdf8';
-                }
+                console.warn('Keine RequestAction-Bridge gefunden für:', ident, value);
             }
         }
 
-        function updateVisual(payload) {
-            if (!payload || typeof payload !== 'object') return;
+        function toggleValve(valveId) {
+            const current = valveStates[valveId];
+            if (!current || !current.configured) return;
+            const nextState = !current.active;
+            sendAction(valveId, nextState);
+        }
 
-            const pct = Math.max(0, Math.min(100, Number(payload.levelPercent ?? 0)));
-            const liters = Number(payload.liters ?? 0);
-            const capacity = Number(payload.capacity ?? 200);
-            const temp = payload.temperature;
+        function stepTarget(index, delta) {
+            const key = `valve${index}`;
+            const current = valveStates[key];
+            if (!current || !current.targetConfigured) return;
 
-            const waterGroup = document.getElementById('waterGroup');
-            if (waterGroup) {
-                const targetY = WATER_EMPTY_Y - (pct / 100) * WATER_RANGE;
-                waterGroup.setAttribute('transform', `translate(0, ${targetY.toFixed(1)})`);
+            const nextVal = Math.max(0, Math.min(5000, Number((Number(current.targetLiters || 0) + delta).toFixed(1))));
+            current.targetLiters = nextVal;
+            const inputEl = document.getElementById(`targetInput-${index}`);
+            if (inputEl && document.activeElement !== inputEl) {
+                inputEl.value = nextVal.toFixed(1);
+            }
+            sendAction(`target${index}`, nextVal);
+        }
+
+        function commitTargetInput(index) {
+            const key = `valve${index}`;
+            const current = valveStates[key];
+            const inputEl = document.getElementById(`targetInput-${index}`);
+            if (!current || !current.targetConfigured || !inputEl) return;
+
+            const raw = parseFloat(inputEl.value);
+            const nextVal = Number.isNaN(raw) ? 0 : Math.max(0, Math.min(5000, Number(raw.toFixed(1))));
+            current.targetLiters = nextVal;
+            inputEl.value = nextVal.toFixed(1);
+            sendAction(`target${index}`, nextVal);
+        }
+
+        function toggleAutoIrrigation() {
+            const nextActive = !autoIrrigationActive;
+            autoIrrigationActive = nextActive;
+            updateAutoIrrigation({ autoIrrigation: nextActive });
+            sendAction('autoIrrigation', nextActive);
+        }
+
+        function updateAutoIrrigation(data) {
+            autoIrrigationActive = Boolean(data && data.autoIrrigation);
+            const btn = document.getElementById('btn-autoIrrigation');
+            const stateEl = document.getElementById('state-autoIrrigation');
+            if (btn) {
+                btn.classList.toggle('is-active', autoIrrigationActive);
+            }
+            if (stateEl) {
+                stateEl.textContent = autoIrrigationActive ? 'Ein' : 'Aus';
+            }
+        }
+
+        function getWeatherSvgInner(weather) {
+            const w = (weather && typeof weather === 'object') ? weather : {};
+            const code = Number(w.weatherCode || 0);
+            const text = String(w.weatherText || '').toLowerCase();
+            const rain = Number(w.rainMmHr || 0);
+
+            if ((code >= 95 && code <= 99) || text.includes('gewitter') || text.includes('thunder')) {
+                return `
+                    <path d="M15 27h19a7 7 0 0 0 .8-13.9A10 10 0 0 0 15.3 11 6.5 6.5 0 0 0 15 27Z" fill="#64748b"/>
+                    <polygon points="25,26 19,35 24,35 22,43 30,33 25,33" fill="#facc15"/>
+                `;
             }
 
-            applyPalette(pct);
+            if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86) || text.includes('schnee') || text.includes('snow')) {
+                return `
+                    <path d="M15 26h19a7 7 0 0 0 .8-13.9A10 10 0 0 0 15.3 10 6.5 6.5 0 0 0 15 26Z" fill="#94a3b8"/>
+                    <circle cx="18" cy="33" r="2.2" fill="#e2e8f0"/>
+                    <circle cx="24" cy="37" r="2.2" fill="#e2e8f0"/>
+                    <circle cx="30" cy="33" r="2.2" fill="#e2e8f0"/>
+                `;
+            }
+
+            if (rain > 0 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || text.includes('regen') || text.includes('rain') || text.includes('schauer')) {
+                return `
+                    <path d="M15 25h19a7 7 0 0 0 .8-13.9A10 10 0 0 0 15.3 9 6.5 6.5 0 0 0 15 25Z" fill="#64748b"/>
+                    <line x1="18" y1="29" x2="16" y2="37" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="24" y1="29" x2="22" y2="37" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="30" y1="29" x2="28" y2="37" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                `;
+            }
+
+            if ((code >= 2 && code <= 48) || text.includes('wolke') || text.includes('bewölk') || text.includes('bewoelk') || text.includes('nebel') || text.includes('cloud')) {
+                return `
+                    <circle cx="16" cy="17" r="6" fill="#facc15"/>
+                    <path d="M16 33h18a6.5 6.5 0 0 0 .6-13A9.5 9.5 0 0 0 16.5 18 6 6 0 0 0 16 33Z" fill="#cbd5e1"/>
+                `;
+            }
+
+            return `
+                <circle cx="24" cy="24" r="9" fill="#facc15"/>
+                <g stroke="#facc15" stroke-width="2.5" stroke-linecap="round">
+                    <line x1="24" y1="6" x2="24" y2="11"/>
+                    <line x1="24" y1="37" x2="24" y2="42"/>
+                    <line x1="6" y1="24" x2="11" y2="24"/>
+                    <line x1="37" y1="24" x2="42" y2="24"/>
+                    <line x1="11.3" y1="11.3" x2="14.9" y2="14.9"/>
+                    <line x1="33.1" y1="33.1" x2="36.7" y2="36.7"/>
+                    <line x1="36.7" y1="11.3" x2="33.1" y2="14.9"/>
+                    <line x1="14.9" y1="33.1" x2="11.3" y2="36.7"/>
+                </g>
+            `;
+        }
+
+        function getWeatherGraphicHtml(weather) {
+            return `<svg viewBox="0 0 48 48" width="36" height="36" fill="none">${getWeatherSvgInner(weather)}</svg>`;
+        }
+
+        function renderWeatherVisuals(weather) {
+            const w = weather || { rainMmHr: 0 };
+            const weatherIconEl = document.getElementById('weatherIcon');
+            if (weatherIconEl) {
+                weatherIconEl.innerHTML = getWeatherGraphicHtml(w);
+            }
+            const svgWeatherEl = document.getElementById('svgWeatherIcon');
+            if (svgWeatherEl) {
+                svgWeatherEl.innerHTML = getWeatherSvgInner(w);
+            }
+        }
+
+        function updateClimateAndWeather(data) {
+            if (!data || typeof data !== 'object') return;
+
+            const w = (data.weather && typeof data.weather === 'object') ? data.weather : null;
+
+            const rawTemp = (data.outdoorTemp !== null && data.outdoorTemp !== undefined && data.outdoorTemp !== '')
+                ? data.outdoorTemp
+                : ((data.temperature !== null && data.temperature !== undefined && data.temperature !== '')
+                    ? data.temperature
+                    : (w && w.tempMax !== null && w.tempMax !== undefined ? w.tempMax : null));
+
+            const hasTemp = rawTemp !== null && rawTemp !== undefined && rawTemp !== '' && !Number.isNaN(Number(rawTemp));
+            const tempStr = hasTemp ? `${Number(rawTemp).toFixed(1)} °C` : '-- °C';
+
+            const outdoorTempEl = document.getElementById('outdoorTemp');
+            if (outdoorTempEl) {
+                outdoorTempEl.textContent = tempStr;
+            }
+
+            const rawHum = (data.outdoorHumidity !== null && data.outdoorHumidity !== undefined && data.outdoorHumidity !== '')
+                ? data.outdoorHumidity
+                : (w && w.humidityPct !== null && w.humidityPct !== undefined ? w.humidityPct : null);
+
+            const hasHum = rawHum !== null && rawHum !== undefined && rawHum !== '' && !Number.isNaN(Number(rawHum));
+            const humStr = hasHum ? `${Number(rawHum).toFixed(0)} %` : '-- %';
+
+            const outdoorHumEl = document.getElementById('outdoorHumidity');
+            if (outdoorHumEl) {
+                outdoorHumEl.textContent = humStr;
+            }
+
+            const rainNum = (w && w.rainMmHr !== null && w.rainMmHr !== undefined && !Number.isNaN(Number(w.rainMmHr)))
+                ? Number(w.rainMmHr)
+                : 0;
+
+            const rainValueEl = document.getElementById('rainValue');
+            if (rainValueEl) {
+                rainValueEl.textContent = `${rainNum.toFixed(1)} mm/h`;
+            }
+
+            const weatherLabel = (w && w.weatherText)
+                ? String(w.weatherText)
+                : (rainNum > 0 ? 'Regen' : 'Klar / Sonnig');
+
+            const weatherTextEl = document.getElementById('weatherText');
+            if (weatherTextEl) {
+                weatherTextEl.textContent = weatherLabel;
+            }
+
+            const svgWeatherTextEl = document.getElementById('svgWeatherText');
+            if (svgWeatherTextEl) {
+                svgWeatherTextEl.textContent = weatherLabel;
+            }
+
+            const svgRainValueEl = document.getElementById('svgRainValue');
+            if (svgRainValueEl) {
+                svgRainValueEl.textContent = `Regen: ${rainNum.toFixed(1)} mm/h`;
+            }
+
+            const svgOutdoorClimateEl = document.getElementById('svgOutdoorClimate');
+            if (svgOutdoorClimateEl) {
+                svgOutdoorClimateEl.textContent = `Außen: ${tempStr} · ${humStr}`;
+            }
+
+            renderWeatherVisuals(w || { rainMmHr: rainNum });
+        }
+
+        function updateBarrel(data) {
+            if (!data || typeof data !== 'object') return;
+            const pct = Math.max(0, Math.min(100, Number(data.levelPercent) || 0));
+            const liters = Number(data.liters) || 0;
+            const capacity = Number(data.capacity) || 200;
 
             const pctEl = document.getElementById('levelPercent');
-            if (pctEl) pctEl.innerText = pct.toFixed(1);
-
             const litEl = document.getElementById('levelLiters');
-            if (litEl) litEl.innerText = `${liters.toFixed(1)} / ${capacity} l`;
-
             const tempEl = document.getElementById('temperature');
+            const decisionEl = document.getElementById('lastDecisionBox');
+            const waterGroup = document.getElementById('waterGroup');
+
+            if (pctEl) pctEl.textContent = pct.toFixed(1);
+            if (litEl) litEl.textContent = `${liters.toFixed(1)} / ${capacity} l`;
+
             if (tempEl) {
-                if (temp !== null && temp !== undefined && temp !== '' && !Number.isNaN(Number(temp))) {
-                    tempEl.innerText = `${Number(temp).toFixed(1)} °C`;
+                if (data.temperature !== null && data.temperature !== undefined && data.temperature !== '' && !Number.isNaN(Number(data.temperature))) {
+                    tempEl.textContent = `${Number(data.temperature).toFixed(1)} °C`;
                 } else {
-                    tempEl.innerText = '-- °C';
+                    tempEl.textContent = '-- °C';
                 }
             }
-        }
 
-        function handleMessage(data) {
-            if (!data) return;
-            try {
-                const decodedData = typeof data === 'string' ? JSON.parse(data) : data;
-                updateVisual(decodedData);
-            } catch (err) {
-                console.error('handleMessage Fehler:', err, data);
+            if (decisionEl) {
+                decisionEl.textContent = data.lastDecision ? `Prüfung: ${data.lastDecision}` : '';
+            }
+
+            if (waterGroup) {
+                const yOffset = WATER_EMPTY_Y - ((pct / 100) * WATER_RANGE);
+                waterGroup.setAttribute('transform', `translate(0, ${yOffset.toFixed(1)})`);
             }
         }
+
+        function updateValves(valves) {
+            if (!Array.isArray(valves)) return;
+
+            let anyActive = false;
+
+            valves.forEach((v, idx) => {
+                const index = idx + 1;
+                const key = v.id || `valve${index}`;
+                const configured = Boolean(v.configured);
+                const active = configured && Boolean(v.active);
+                const targetConfigured = Boolean(v.targetConfigured);
+                const targetNum = (v.targetLiters !== null && v.targetLiters !== undefined && !Number.isNaN(Number(v.targetLiters)))
+                    ? Math.max(0, Math.min(5000, Number(v.targetLiters)))
+                    : 0;
+
+                if (active) anyActive = true;
+
+                valveStates[key] = {
+                    configured,
+                    active,
+                    targetConfigured,
+                    targetLiters: targetNum,
+                };
+
+                const btn = document.getElementById(`btn-${key}`);
+                const nameEl = document.getElementById(`name-${key}`);
+                const bedLabelEl = document.getElementById(`bed-label-${key}`);
+                const moistureEl = document.getElementById(`moisture-${key}`);
+                const stateEl = document.getElementById(`state-${key}`);
+                const symbolEl = document.getElementById(`symbol-${key}`);
+                const capKey = key.charAt(0).toUpperCase() + key.slice(1);
+                const flowEl = document.getElementById(`flow${capKey}`);
+                const preHose = document.getElementById(`hose${capKey}Pre`);
+                const postHose = document.getElementById(`hose${capKey}Post`);
+                const consEl = document.getElementById(`consumption-${key}`);
+                const targetRow = document.getElementById(`targetRow-${index}`);
+                const targetInput = document.getElementById(`targetInput-${index}`);
+                const factorEl = document.getElementById(`factor-${key}`);
+                const effIntervalEl = document.getElementById(`effective-interval-${key}`);
+                const scheduleEl = document.getElementById(`schedule-${key}`);
+                const reasonEl = document.getElementById(`reason-${key}`);
+
+                if (nameEl && v.name) {
+                    nameEl.textContent = v.name;
+                }
+                if (bedLabelEl && v.name) {
+                    bedLabelEl.textContent = v.name;
+                }
+                if (moistureEl) {
+                    const rawMoisture = v.soilMoisture !== undefined ? v.soilMoisture : v.moisture;
+                    const hasMoisture = rawMoisture !== null && rawMoisture !== undefined && rawMoisture !== '' && !Number.isNaN(Number(rawMoisture));
+                    const unit = v.moistureUnit || '%';
+                    moistureEl.textContent = hasMoisture ? `${Number(rawMoisture).toFixed(1)} ${unit}` : `-- ${unit}`;
+                }
+                if (factorEl) {
+                    const rawFactor = (v.waterFactor !== null && v.waterFactor !== undefined && !Number.isNaN(Number(v.waterFactor)))
+                        ? Number(v.waterFactor)
+                        : 1.0;
+                    factorEl.textContent = rawFactor <= 0 ? '0.00x (Sperre)' : `${rawFactor.toFixed(2)}x`;
+                }
+                if (effIntervalEl) {
+                    const baseDays = Number(v.intervalDays || 0);
+                    if (baseDays <= 0) {
+                        effIntervalEl.textContent = 'Aus (0 d)';
+                    } else if (v.effectiveIntervalDays !== null && v.effectiveIntervalDays !== undefined && !Number.isNaN(Number(v.effectiveIntervalDays))) {
+                        const effDays = Number(v.effectiveIntervalDays);
+                        effIntervalEl.textContent = effDays === baseDays ? `${effDays} d` : `${effDays} d (Basis ${baseDays} d)`;
+                    } else {
+                        effIntervalEl.textContent = `${baseDays} d`;
+                    }
+                }
+                if (scheduleEl) {
+                    scheduleEl.textContent = v.scheduleStatus ? String(v.scheduleStatus) : '';
+                }
+                if (reasonEl) {
+                    reasonEl.textContent = v.evalReason ? String(v.evalReason) : '';
+                }
+                if (btn) {
+                    btn.disabled = !configured;
+                    btn.classList.toggle('is-open', active);
+                }
+                if (symbolEl) {
+                    symbolEl.classList.toggle('disabled', !configured);
+                    symbolEl.classList.toggle('active', active);
+                }
+                if (stateEl) {
+                    stateEl.textContent = !configured ? 'N/A' : (active ? 'Ein' : 'Aus');
+                }
+                if (flowEl) {
+                    flowEl.classList.toggle('active', active);
+                }
+                if (preHose) {
+                    preHose.classList.toggle('active', active);
+                }
+                if (postHose) {
+                    postHose.classList.toggle('active', active);
+                }
+
+                syncBedState(index, active);
+
+                if (targetRow) {
+                    targetRow.classList.toggle('disabled', !targetConfigured);
+                }
+                if (targetInput && document.activeElement !== targetInput) {
+                    targetInput.value = targetNum.toFixed(1);
+                }
+                if (consEl) {
+                    const hasConsumption = v.consumption !== null && v.consumption !== undefined && v.consumption !== '' && !Number.isNaN(Number(v.consumption));
+                    const hasTarget = targetConfigured && targetNum > 0;
+
+                    if (hasConsumption && hasTarget) {
+                        consEl.textContent = `${Number(v.consumption).toFixed(1)} / ${targetNum.toFixed(1)} l`;
+                    } else if (hasConsumption) {
+                        consEl.textContent = `${Number(v.consumption).toFixed(1)} l`;
+                    } else {
+                        consEl.textContent = '';
+                    }
+                    consEl.classList.toggle('active', active);
+                }
+            });
+
+            const mainHose = document.getElementById('hoseMain');
+            const mainFlow = document.getElementById('flowMain');
+            if (mainHose) mainHose.classList.toggle('active', anyActive);
+            if (mainFlow) mainFlow.classList.toggle('active', anyActive);
+        }
+
+        function handleMessage(rawPayload) {
+            if (!rawPayload) return;
+            const data = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+            updateAutoIrrigation(data);
+            updateClimateAndWeather(data);
+            updateBarrel(data);
+            updateValves(data.valves);
+        }
+
+        renderWeatherVisuals({ rainMmHr: 0 });
     </script>
 </body>
 </html>

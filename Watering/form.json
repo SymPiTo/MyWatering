@@ -16,6 +16,231 @@
             "caption": "Fassungsvermögen (Liter)",
             "minimum": 10,
             "maximum": 10000
+        },
+        {
+            "type": "SelectVariable",
+            "name": "WeatherForecastVariableID",
+            "caption": "Wetterdaten Wochenprognose (String, optional)",
+            "validTypes": [3]
+        },
+        {
+            "type": "SelectVariable",
+            "name": "CurrentWeatherVariableID",
+            "caption": "Aktuelles Wetter (JSON, stündlich)"
+        },
+        {
+            "type": "SelectVariable",
+            "name": "OutdoorTemperatureVariableID",
+            "caption": "Außentemperatur-Sensor (°C, optional)"
+        },
+        {
+            "type": "SelectVariable",
+            "name": "OutdoorHumidityVariableID",
+            "caption": "Außenluftfeuchte-Sensor (%, optional)"
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Automatische Bewässerung",
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "AutoIrrigationEnabled",
+                    "caption": "Automatik aktivieren"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "IrrigationStartHour",
+                    "caption": "Startzeit Stunde (0–23)",
+                    "minimum": 0,
+                    "maximum": 23
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "IrrigationStartMinute",
+                    "caption": "Startzeit Minute (0–59)",
+                    "minimum": 0,
+                    "maximum": 59
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "DynamicIntervalEnabled",
+                    "caption": "Intervall dynamisch an Hitze/Kälte anpassen"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Grenzwerte (Boden, Temperatur & Regen)",
+            "items": [
+                {
+                    "type": "NumberSpinner",
+                    "name": "MaxSoilMoisturePercent",
+                    "caption": "Max. Bodenfeuchte für Bewässerung (%)",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "FrostMinTempC",
+                    "caption": "Frostsperre Min.-Temperatur heute (°C, <=",
+                    "digits": 1,
+                    "minimum": -30,
+                    "maximum": 20
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ColdMaxTempC",
+                    "caption": "Kältesperre Max.-Temperatur heute (°C, <)",
+                    "digits": 1,
+                    "minimum": -20,
+                    "maximum": 25
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "HeatTempThresholdC",
+                    "caption": "Hitzeschwelle Max.-Temperatur heute (°C, >=",
+                    "digits": 1,
+                    "minimum": 15,
+                    "maximum": 50
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "CoolTempThresholdC",
+                    "caption": "Kühlschwelle Max.-Temperatur heute (°C, <)",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 30
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "HeatWeekDaysThreshold",
+                    "caption": "Hitzewoche: Anzahl Tage >= 26 °C in der Woche",
+                    "minimum": 1,
+                    "maximum": 7
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "RainTodayStopMmHr",
+                    "caption": "Regensperre heute (mm/hr, >=",
+                    "digits": 2,
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "RainTomorrowDampenMmHr",
+                    "caption": "Regendämpfung morgen (mm/hr, >=",
+                    "digits": 2,
+                    "minimum": 0,
+                    "maximum": 100
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Ventil 1 (Beet 1)",
+            "items": [
+                {
+                    "type": "ValidationTextBox",
+                    "name": "Valve1Name",
+                    "caption": "Bezeichnung"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve1VariableID",
+                    "caption": "Schaltvariable"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve1ConsumptionVariableID",
+                    "caption": "Wasserverbrauch (optional)"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve1TargetVariableID",
+                    "caption": "Sollwert-Variable (Liter, optional)"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve1MoistureVariableID",
+                    "caption": "Bodenfeuchtesensor (optional)"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Ventil 2 (Beet 2)",
+            "items": [
+                {
+                    "type": "ValidationTextBox",
+                    "name": "Valve2Name",
+                    "caption": "Bezeichnung"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve2VariableID",
+                    "caption": "Schaltvariable"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve2ConsumptionVariableID",
+                    "caption": "Wasserverbrauch (optional)"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve2TargetVariableID",
+                    "caption": "Sollwert-Variable (Liter, optional)"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve2MoistureVariableID",
+                    "caption": "Bodenfeuchtesensor (optional)"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Ventil 3 (Beet 3)",
+            "items": [
+                {
+                    "type": "ValidationTextBox",
+                    "name": "Valve3Name",
+                    "caption": "Bezeichnung"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve3VariableID",
+                    "caption": "Schaltvariable"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve3ConsumptionVariableID",
+                    "caption": "Wasserverbrauch (optional)"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve3TargetVariableID",
+                    "caption": "Sollwert-Variable (Liter, optional)"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Valve3MoistureVariableID",
+                    "caption": "Bodenfeuchtesensor (optional)"
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Visualisierung aktualisieren",
+            "onClick": "IPS_RequestAction($id, 'Refresh', 0);"
+        },
+        {
+            "type": "Button",
+            "caption": "Automatik-Check jetzt ausführen",
+            "onClick": "IPS_RequestAction($id, 'CheckAutomation', 0);"
         }
     ]
 }
