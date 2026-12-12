@@ -40,6 +40,32 @@
         },
         {
             "type": "ExpansionPanel",
+            "caption": "Pumpenüberwachung & CSV-Log",
+            "items": [
+                {
+                    "type": "NumberSpinner",
+                    "name": "PumpTimeoutSeconds",
+                    "caption": "Timeout nach Ventilöffnung (Sekunden)",
+                    "minimum": 5,
+                    "maximum": 3600
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "PumpMinFlowLiters",
+                    "caption": "Mindest-Durchflussmenge (Liter)",
+                    "digits": 2,
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "CsvLogFilePath",
+                    "caption": "Eigener CSV-Dateipfad (optional, leer = IPS-Log-Ordner)"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "caption": "Automatische Bewässerung",
             "items": [
                 {
@@ -241,6 +267,11 @@
             "type": "Button",
             "caption": "Automatik-Check jetzt ausführen",
             "onClick": "IPS_RequestAction($id, 'CheckAutomation', 0);"
+        },
+        {
+            "type": "Button",
+            "caption": "Pumpenfehler quittieren",
+            "onClick": "IPS_RequestAction($id, 'ClearPumpError', 1);"
         }
     ]
 }

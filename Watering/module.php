@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-class Bewaesserung extends IPSModule
+class Bewaesserung extends IPSModuleStrict
 {
     private array $lastActiveStates = [];
+    private array $valveOpenTracking = [];
 
     public function Create(): void
     {
@@ -22,6 +23,10 @@ class Bewaesserung extends IPSModule
 
         // Optionaler Pfad für CSV-Log (leer = Standard im IPS-Logs-Verzeichnis)
         $this->RegisterPropertyString('CsvLogFilePath', '');
+
+        // Pumpenüberwachung
+        $this->RegisterPropertyInteger('PumpTimeoutSeconds', 60);
+        $this->RegisterPropertyFloat('PumpMinFlowLiters', 0.2);
 
         // Automatische Bewässerung
         $this->RegisterPropertyBoolean('AutoIrrigationEnabled', false);
@@ -70,8 +75,11 @@ class Bewaesserung extends IPSModule
             $this->RegisterVariableInteger("Valve{$i}LastWatered", "Beet {$i} – Zuletzt bewässert", '~UnixTimestamp', 10 * $i + 1);
         }
 
-        // Diagnose: Letzte Automatik-Entscheidung im Objektbaum sichtbar machen
+        // Diagnose & Pumpenfehler im Objektbaum sichtbar machen
         $this->RegisterVariableString('LastDecision', 'Letzte Automatik-Entscheidung', '', 90);
+        $this->RegisterVariableBoolean('PumpError', 'Pumpenfehler', '~Alert', 91);
+        $this->EnableAction('PumpError');
+        $this->RegisterVariableString('PumpErrorMessage', 'Pumpenfehler-Meldung', '', 92);
 
         // Automatik ein-/ausschalten
         $this->RegisterVariableBoolean('AutoIrrigationActive', 'Automatik aktiv', '~Switch', 5);
@@ -93,14 +101,14 @@ class Bewaesserung extends IPSModule
             }
 
             $intervalIdent = "Valve{$i}Interval";
-            $intervalID = @$this->GetIDForIdent($intervalIdent);
+            $intervalID = $this->GetIDForIdent($intervalIdent);
             if ($intervalID > 0) {
                 IPS_SetName($intervalID, "{$bedName} – Intervall (Tage)");
                 $this->EnableAction($intervalIdent);
             }
 
             $lastWateredIdent = "Valve{$i}LastWatered";
-            $lastWateredID = @$this->GetIDForIdent($lastWateredIdent);
+            $lastWateredID = $this->GetIDForIdent($lastWateredIdent);
             if ($lastWateredID > 0) {
                 IPS_SetName($lastWateredID, "{$bedName} – Zuletzt bewässert");
             }
@@ -113,19 +121,38 @@ class Bewaesserung extends IPSModule
             }
         }
 
-        // Aktuellen Zustand der Ventile merken, um Ausschaltflanken zuverlässig zu erkennen
+        // Aktuellen Zustand der Ventile & Verbrauchsstände initialisieren
         $this->lastActiveStates = [];
-        foreach (['valve1' => 'Valve1VariableID', 'valve2' => 'Valve2VariableID', 'valve3' => 'Valve3VariableID'] as $key => $propValve) {
+        $this->valveOpenTracking = [];
+        $valveMeta = [
+            'valve1' => ['Valve1VariableID', 'Valve1ConsumptionVariableID'],
+            'valve2' => ['Valve2VariableID', 'Valve2ConsumptionVariableID'],
+            'valve3' => ['Valve3VariableID', 'Valve3ConsumptionVariableID'],
+        ];
+
+        foreach ($valveMeta as $key => [$propValve, $propCons]) {
             $valveID = $this->ReadPropertyInteger($propValve);
-            $this->lastActiveStates[$key] = ($valveID > 0 && IPS_VariableExists($valveID))
+            $consID = $this->ReadPropertyInteger($propCons);
+            $isOpen = ($valveID > 0 && IPS_VariableExists($valveID))
                 ? (bool) GetValue($valveID)
                 : false;
+
+            $this->lastActiveStates[$key] = $isOpen;
+
+            if ($isOpen) {
+                $consVal = ($consID > 0 && IPS_VariableExists($consID)) ? (float) GetValue($consID) : 0.0;
+                $this->valveOpenTracking[$key] = [
+                    'openedAt'         => time(),
+                    'startConsumption' => is_finite($consVal) ? $consVal : 0.0,
+                    'alerted'          => false,
+                ];
+            }
         }
 
         // Automatik-Schalter-Variable mit Default aus Property initialisieren
-        $autoVarID = @$this->GetIDForIdent('AutoIrrigationActive');
-        if ($autoVarID > 0 && IPS_VariableExists($autoVarID)) {
-            $autoActive = (bool) GetValueBoolean($autoVarID);
+        $autoVarID = $this->GetIDForIdent('AutoIrrigationActive');
+        if ($autoVarID > 0) {
+            $autoActive = (bool) $this->GetValue('AutoIrrigationActive');
         } else {
             $autoActive = $this->ReadPropertyBoolean('AutoIrrigationEnabled');
         }
@@ -152,17 +179,17 @@ class Bewaesserung extends IPSModule
             $this->ReadPropertyInteger('OutdoorHumidityVariableID'),
         ];
 
-        if ($autoVarID > 0 && IPS_VariableExists($autoVarID)) {
+        if ($autoVarID > 0) {
             $watchedIDs[] = $autoVarID;
         }
 
         for ($i = 1; $i <= 3; $i++) {
-            $intID = @$this->GetIDForIdent("Valve{$i}Interval");
-            if ($intID > 0 && IPS_VariableExists($intID)) {
+            $intID = $this->GetIDForIdent("Valve{$i}Interval");
+            if ($intID > 0) {
                 $watchedIDs[] = $intID;
             }
-            $lastID = @$this->GetIDForIdent("Valve{$i}LastWatered");
-            if ($lastID > 0 && IPS_VariableExists($lastID)) {
+            $lastID = $this->GetIDForIdent("Valve{$i}LastWatered");
+            if ($lastID > 0) {
                 $watchedIDs[] = $lastID;
             }
         }
@@ -183,7 +210,7 @@ class Bewaesserung extends IPSModule
         $this->UpdateVisualizationValue($this->buildPayload());
     }
 
-    public function MessageSink($TimeStamp, $SenderID, $Message, $Data): void
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         if ($Message === VM_UPDATE) {
             $this->syncValveTransitionsAndTargets();
@@ -209,7 +236,7 @@ class Bewaesserung extends IPSModule
         return $module . $initialHandling;
     }
 
-    public function RequestAction($Ident, $Value): void
+    public function RequestAction(string $Ident, mixed $Value): void
     {
         if ($Ident === 'LoadCsvLog') {
             $stats = $this->getIrrigationStatsFromCsv($this->getCsvLogPath(), 50);
@@ -222,11 +249,17 @@ class Bewaesserung extends IPSModule
             return;
         }
 
+        if ($Ident === 'ClearPumpError' || $Ident === 'PumpError') {
+            $nextError = ($Ident === 'PumpError') ? (bool) $Value : false;
+            $this->setPumpErrorState($nextError, $nextError ? null : '');
+            $this->UpdateVisualizationValue($this->buildPayload());
+            return;
+        }
+
         if ($Ident === 'autoIrrigation') {
             $nextActive = (bool) $Value;
-            $autoVarID = @$this->GetIDForIdent('AutoIrrigationActive');
-            if ($autoVarID > 0 && IPS_VariableExists($autoVarID)) {
-                SetValueBoolean($autoVarID, $nextActive);
+            if ($this->GetIDForIdent('AutoIrrigationActive') > 0) {
+                $this->SetValue('AutoIrrigationActive', $nextActive);
             }
             $this->SetTimerInterval('AutomationCheckTimer', $nextActive ? 900000 : 0);
             if ($nextActive) {
@@ -294,11 +327,119 @@ class Bewaesserung extends IPSModule
 
         if (isset($intervalIdentMap[$Ident])) {
             $ownIdent = $intervalIdentMap[$Ident];
-            $ownVarID = @$this->GetIDForIdent($ownIdent);
-            if ($ownVarID > 0 && IPS_VariableExists($ownVarID)) {
+            if ($this->GetIDForIdent($ownIdent) > 0) {
                 $newInterval = max(0, min(365, (int) round((float) $Value)));
-                SetValueInteger($ownVarID, $newInterval);
+                $this->SetValue($ownIdent, $newInterval);
                 $this->UpdateVisualizationValue($this->buildPayload());
+            }
+        }
+    }
+
+    private function setPumpErrorState(bool $hasError, ?string $message = null): void
+    {
+        if ($this->GetIDForIdent('PumpError') > 0) {
+            $this->SetValue('PumpError', $hasError);
+        }
+
+        if ($message !== null && $this->GetIDForIdent('PumpErrorMessage') > 0) {
+            $formatted = ($hasError && $message !== '')
+                ? date('d.m.Y H:i:s') . ' – ' . $message
+                : '';
+            $this->SetValue('PumpErrorMessage', $formatted);
+        }
+    }
+
+    private function getPumpErrorCsvPath(): string
+    {
+        $basePath = $this->getCsvLogPath();
+        $dir = dirname($basePath);
+        $name = pathinfo($basePath, PATHINFO_FILENAME);
+
+        return $dir . DIRECTORY_SEPARATOR . $name . '_fehler.csv';
+    }
+
+    private function appendPumpErrorCsv(
+        int $bedIndex,
+        string $bedName,
+        int $elapsedSec,
+        float $flowedLiters,
+        string $message
+    ): void {
+        $filePath = $this->getPumpErrorCsvPath();
+        $dir = dirname($filePath);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+
+        $needsHeader = !file_exists($filePath) || filesize($filePath) === 0;
+        $row = [
+            date('Y-m-d'),
+            date('H:i:s'),
+            (string) $bedIndex,
+            str_replace([';', "\r", "\n"], [',', ' ', ' '], $bedName),
+            (string) $elapsedSec,
+            number_format($flowedLiters, 2, '.', ''),
+            str_replace([';', "\r", "\n"], [',', ' ', ' '], $message),
+        ];
+
+        $content = '';
+        if ($needsHeader) {
+            $content .= "Datum;Uhrzeit;BeetNr;Beet;Dauer_s;Menge_l;Meldung\n";
+        }
+        $content .= implode(';', $row) . "\n";
+
+        if (@file_put_contents($filePath, $content, FILE_APPEND | LOCK_EX) === false) {
+            $this->LogMessage("Bewaesserung: Konnte Pumpenfehler-CSV nicht schreiben unter '{$filePath}'.", KL_WARNING);
+        }
+    }
+
+    private function checkPumpFlow(): void
+    {
+        $timeout = max(5, $this->ReadPropertyInteger('PumpTimeoutSeconds'));
+        $minFlow = max(0.0, $this->ReadPropertyFloat('PumpMinFlowLiters'));
+        $now = time();
+
+        $configs = [
+            [1, 'valve1', 'Beet 1', 'Valve1Name', 'Valve1VariableID', 'Valve1ConsumptionVariableID'],
+            [2, 'valve2', 'Beet 2', 'Valve2Name', 'Valve2VariableID', 'Valve2ConsumptionVariableID'],
+            [3, 'valve3', 'Beet 3', 'Valve3Name', 'Valve3VariableID', 'Valve3ConsumptionVariableID'],
+        ];
+
+        foreach ($configs as [$bedIndex, $key, $defaultName, $propName, $propValve, $propCons]) {
+            $valveID = $this->ReadPropertyInteger($propValve);
+            $consID = $this->ReadPropertyInteger($propCons);
+            $isOpen = ($valveID > 0 && IPS_VariableExists($valveID)) ? (bool) GetValue($valveID) : false;
+
+            if (!$isOpen || !isset($this->valveOpenTracking[$key])) {
+                unset($this->valveOpenTracking[$key]);
+                continue;
+            }
+
+            $track = $this->valveOpenTracking[$key];
+            $elapsed = max(0, $now - (int) $track['openedAt']);
+            $currentCons = ($consID > 0 && IPS_VariableExists($consID)) ? (float) GetValue($consID) : 0.0;
+            $flowed = is_finite($currentCons)
+                ? max(0.0, $currentCons - (float) $track['startConsumption'])
+                : 0.0;
+
+            if ($flowed >= $minFlow) {
+                $this->valveOpenTracking[$key]['alerted'] = false;
+                continue;
+            }
+
+            if ($elapsed >= $timeout && !($track['alerted'] ?? false)) {
+                $bedName = trim($this->ReadPropertyString($propName));
+                if ($bedName === '') {
+                    $bedName = $defaultName;
+                }
+
+                $msg = "{$bedName}: Kein Wasserfluss nach {$elapsed}s (nur " . round($flowed, 2) . " l)";
+                $this->valveOpenTracking[$key]['alerted'] = true;
+
+                $this->setPumpErrorState(true, $msg);
+                $this->appendPumpErrorCsv($bedIndex, $bedName, $elapsed, $flowed, $msg);
+                $this->recordDecision("FEHLER Pumpe – {$msg}");
+                $this->LogMessage("Bewaesserung Pumpenüberwachung: {$msg}", KL_ERROR);
             }
         }
     }
@@ -817,8 +958,8 @@ class Bewaesserung extends IPSModule
             $valveID = $this->ReadPropertyInteger($propValve);
             $targetVarID = $this->ReadPropertyInteger($propTarget);
             $moistureVarID = $this->ReadPropertyInteger($propMoisture);
-            $intervalVarID = @$this->GetIDForIdent("Valve{$bedIndex}Interval");
-            $lastWateredVarID = @$this->GetIDForIdent("Valve{$bedIndex}LastWatered");
+            $intervalIdent = "Valve{$bedIndex}Interval";
+            $lastWateredIdent = "Valve{$bedIndex}LastWatered";
 
             if ($valveID <= 0 || !IPS_VariableExists($valveID)) {
                 continue;
@@ -826,7 +967,7 @@ class Bewaesserung extends IPSModule
             if ($targetVarID <= 0 || !IPS_VariableExists($targetVarID)) {
                 continue;
             }
-            if ($intervalVarID <= 0 || !IPS_VariableExists($intervalVarID)) {
+            if ($this->GetIDForIdent($intervalIdent) <= 0) {
                 continue;
             }
 
@@ -836,7 +977,7 @@ class Bewaesserung extends IPSModule
                 continue;
             }
 
-            $baseIntervalDays = max(0, (int) GetValueInteger($intervalVarID));
+            $baseIntervalDays = max(0, (int) $this->GetValue($intervalIdent));
             if ($baseIntervalDays <= 0) {
                 continue;
             }
@@ -846,8 +987,8 @@ class Bewaesserung extends IPSModule
                 continue;
             }
 
-            $lastWatered = ($lastWateredVarID > 0 && IPS_VariableExists($lastWateredVarID))
-                ? (int) GetValueInteger($lastWateredVarID)
+            $lastWatered = ($this->GetIDForIdent($lastWateredIdent) > 0)
+                ? (int) $this->GetValue($lastWateredIdent)
                 : 0;
 
             if ($lastWatered > 0 && ($now - $lastWatered) < ($effectiveIntervalDays * 86400)) {
@@ -909,12 +1050,11 @@ class Bewaesserung extends IPSModule
 
     private function recordLastWatered(string $lastWateredIdent): void
     {
-        $lastWateredVarID = @$this->GetIDForIdent($lastWateredIdent);
-        if ($lastWateredVarID <= 0 || !IPS_VariableExists($lastWateredVarID)) {
+        if ($this->GetIDForIdent($lastWateredIdent) <= 0) {
             return;
         }
 
-        SetValueInteger($lastWateredVarID, time());
+        $this->SetValue($lastWateredIdent, time());
     }
 
     private function syncValveTransitionsAndTargets(): void
@@ -951,9 +1091,16 @@ class Bewaesserung extends IPSModule
             }
 
             $wasOpen = $this->lastActiveStates[$key] ?? false;
+            $currentCons = ($consID > 0 && IPS_VariableExists($consID)) ? (float) GetValue($consID) : 0.0;
 
-            // Wechsel von Ein auf Aus -> "Zuletzt bewässert" speichern & CSV-Eintrag schreiben
-            if ($wasOpen && !$isOpen) {
+            if (!$wasOpen && $isOpen) {
+                $this->valveOpenTracking[$key] = [
+                    'openedAt'         => time(),
+                    'startConsumption' => is_finite($currentCons) ? $currentCons : 0.0,
+                    'alerted'          => false,
+                ];
+            } elseif ($wasOpen && !$isOpen) {
+                unset($this->valveOpenTracking[$key]);
                 $this->recordLastWatered($lastWateredIdent);
                 $this->logCompletedIrrigation(
                     $bedIndex,
@@ -967,6 +1114,8 @@ class Bewaesserung extends IPSModule
 
             $this->lastActiveStates[$key] = $isOpen;
         }
+
+        $this->checkPumpFlow();
     }
 
     private function getVariableUnit(int $varID, string $fallback = '%'): string
@@ -1094,8 +1243,8 @@ class Bewaesserung extends IPSModule
         $targetVarID = $this->ReadPropertyInteger($propTargetVarName);
         $moistureVarID = $this->ReadPropertyInteger($propMoistureVarName);
 
-        $intervalVarID = @$this->GetIDForIdent("Valve{$bedIndex}Interval");
-        $lastWateredVarID = @$this->GetIDForIdent("Valve{$bedIndex}LastWatered");
+        $intervalIdent = "Valve{$bedIndex}Interval";
+        $lastWateredIdent = "Valve{$bedIndex}LastWatered";
 
         $name = trim($this->ReadPropertyString($propName));
         if ($name === '') {
@@ -1132,10 +1281,10 @@ class Bewaesserung extends IPSModule
             $moistureUnit = $this->getVariableUnit($moistureVarID, '%');
         }
 
-        $intervalConfigured = ($intervalVarID > 0 && IPS_VariableExists($intervalVarID));
+        $intervalConfigured = ($this->GetIDForIdent($intervalIdent) > 0);
         $intervalDays = null;
         if ($intervalConfigured) {
-            $intervalDays = max(0, min(365, (int) GetValueInteger($intervalVarID)));
+            $intervalDays = max(0, min(365, (int) $this->GetValue($intervalIdent)));
         }
 
         $baseIntervalDays = $intervalDays ?? 0;
@@ -1151,10 +1300,10 @@ class Bewaesserung extends IPSModule
             $currentWeather
         );
 
-        $lastWateredConfigured = ($lastWateredVarID > 0 && IPS_VariableExists($lastWateredVarID));
+        $lastWateredConfigured = ($this->GetIDForIdent($lastWateredIdent) > 0);
         $lastWatered = null;
         if ($lastWateredConfigured) {
-            $rawLast = GetValueInteger($lastWateredVarID);
+            $rawLast = (int) $this->GetValue($lastWateredIdent);
             if ($rawLast > 0) {
                 $lastWatered = $rawLast;
             }
@@ -1277,22 +1426,31 @@ class Bewaesserung extends IPSModule
             );
         }
 
-        $lastDecisionVarID = @$this->GetIDForIdent('LastDecision');
-        $lastDecision = ($lastDecisionVarID > 0 && IPS_VariableExists($lastDecisionVarID))
-            ? (string) GetValueString($lastDecisionVarID)
+        $lastDecision = ($this->GetIDForIdent('LastDecision') > 0)
+            ? (string) $this->GetValue('LastDecision')
+            : '';
+
+        $pumpError = ($this->GetIDForIdent('PumpError') > 0)
+            ? (bool) $this->GetValue('PumpError')
+            : false;
+
+        $pumpErrorMessage = ($this->GetIDForIdent('PumpErrorMessage') > 0)
+            ? (string) $this->GetValue('PumpErrorMessage')
             : '';
 
         return json_encode([
-            'levelPercent'    => round($levelPercent, 1),
-            'liters'          => $liters,
-            'capacity'        => $capacity,
-            'temperature'     => $temperature,
-            'outdoorTemp'     => $effectiveOutdoorTemp !== null ? round($effectiveOutdoorTemp, 1) : null,
-            'outdoorHumidity' => $effectiveOutdoorHumidity !== null ? round($effectiveOutdoorHumidity, 1) : null,
-            'weather'         => $displayWeather,
-            'valves'          => $valves,
-            'lastDecision'    => $lastDecision,
-            'autoIrrigation'  => $this->isAutoIrrigationEnabled(),
+            'levelPercent'     => round($levelPercent, 1),
+            'liters'           => $liters,
+            'capacity'         => $capacity,
+            'temperature'      => $temperature,
+            'outdoorTemp'      => $effectiveOutdoorTemp !== null ? round($effectiveOutdoorTemp, 1) : null,
+            'outdoorHumidity'  => $effectiveOutdoorHumidity !== null ? round($effectiveOutdoorHumidity, 1) : null,
+            'weather'          => $displayWeather,
+            'valves'           => $valves,
+            'lastDecision'     => $lastDecision,
+            'autoIrrigation'   => $this->isAutoIrrigationEnabled(),
+            'pumpError'        => $pumpError,
+            'pumpErrorMessage' => $pumpErrorMessage,
         ], JSON_THROW_ON_ERROR);
     }
 
@@ -1340,17 +1498,15 @@ class Bewaesserung extends IPSModule
     private function recordDecision(string $summary): void
     {
         $line = date('d.m.Y H:i:s') . ' – ' . $summary;
-        $varID = @$this->GetIDForIdent('LastDecision');
-        if ($varID > 0 && IPS_VariableExists($varID)) {
-            SetValueString($varID, $line);
+        if ($this->GetIDForIdent('LastDecision') > 0) {
+            $this->SetValue('LastDecision', $line);
         }
     }
 
     private function isAutoIrrigationEnabled(): bool
     {
-        $autoVarID = @$this->GetIDForIdent('AutoIrrigationActive');
-        if ($autoVarID > 0 && IPS_VariableExists($autoVarID)) {
-            return (bool) GetValueBoolean($autoVarID);
+        if ($this->GetIDForIdent('AutoIrrigationActive') > 0) {
+            return (bool) $this->GetValue('AutoIrrigationActive');
         }
         return $this->ReadPropertyBoolean('AutoIrrigationEnabled');
     }

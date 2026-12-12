@@ -53,6 +53,60 @@
         padding: 12px 12px 12px 38px;
     }
 
+    .pump-alert-banner {
+        position: absolute;
+        top: 8px;
+        left: 38px;
+        right: 12px;
+        z-index: 20;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 12px;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #b91c1c 0%, #dc2626 100%);
+        border: 1px solid #fca5a5;
+        color: #ffffff;
+        box-shadow: 0 6px 18px rgba(185, 28, 28, 0.42);
+        animation: pumpPulse 1.8s ease-in-out infinite;
+    }
+
+    .pump-alert-banner.is-visible {
+        display: flex;
+    }
+
+    .pump-alert-text {
+        font-size: 0.78rem;
+        font-weight: 700;
+        line-height: 1.25;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pump-alert-btn {
+        flex: 0 0 auto;
+        padding: 3px 9px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.65);
+        background: rgba(15, 23, 42, 0.35);
+        color: #ffffff;
+        cursor: pointer;
+    }
+
+    .pump-alert-btn:hover {
+        background: rgba(15, 23, 42, 0.6);
+    }
+
+    @keyframes pumpPulse {
+        0%, 100% { box-shadow: 0 6px 18px rgba(185, 28, 28, 0.42); }
+        50%      { box-shadow: 0 6px 24px rgba(248, 113, 113, 0.75); }
+    }
+
     .info-panel {
         flex: 0 0 auto;
         display: flex;
@@ -753,6 +807,13 @@
             gap: 8px;
             padding: 12px;
         }
+        .pump-alert-banner {
+            left: 10px;
+            right: 10px;
+        }
+        .pump-alert-text {
+            white-space: normal;
+        }
         .info-panel {
             align-items: center;
             text-align: center;
@@ -889,10 +950,57 @@
     .bed-group.is-open .sb-frame-rim {
         stroke: #38bdf8;
     }
+
+    .pump-housing {
+        fill: rgba(30, 41, 59, 0.9);
+        stroke: rgba(186, 230, 253, 0.65);
+        stroke-width: 1.6;
+    }
+
+    .pump-cap {
+        fill: #0284c7;
+        stroke: rgba(186, 230, 253, 0.7);
+        stroke-width: 1.2;
+    }
+
+    .pump-intake {
+        fill: rgba(15, 23, 42, 0.75);
+        stroke: rgba(148, 163, 184, 0.5);
+        stroke-width: 1;
+    }
+
+    .pump-led {
+        fill: #64748b;
+        transition: fill 0.25s ease, filter 0.25s ease;
+    }
+
+    .pump-led.active {
+        fill: #10b981;
+        filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.85));
+    }
+
+    .pump-riser {
+        fill: none;
+        stroke: var(--hose-idle);
+        stroke-width: 3.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: stroke 0.35s ease, filter 0.35s ease;
+    }
+
+    .pump-riser.active {
+        stroke: var(--hose-active);
+        filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.65));
+    }
 </style>
 </head>
 <body>
     <div class="card" id="container">
+        <div class="pump-alert-banner" id="pumpAlertBanner" role="alert">
+            <span class="pump-alert-text" id="pumpAlertText">Pumpenfehler erkannt</span>
+            <button type="button" class="pump-alert-btn" onclick="clearPumpError()">Quittieren</button>
+        </div>
+
         <div class="info-panel">
             <button type="button" class="auto-btn" id="btn-autoIrrigation" onclick="toggleAutoIrrigation()">
                 <span>Automatik</span>
@@ -1006,6 +1114,23 @@
                     </g>
 
                     <rect x="22" y="34" width="94" height="146" fill="url(#glassReflection)" pointer-events="none" />
+                    <!-- Tauchpumpe unten in der Regentonne -->
+                    <g id="submersiblePump" transform="translate(52, 146)">
+                        <!-- Steigleitung von der Pumpe hoch zum Auslass -->
+                        <path id="pumpRiserLine" class="pump-riser" d="M 17,4 L 17,-4 Q 17,-10 25,-10 L 63,-10 L 63,13" />
+                        <path id="pumpRiserFlow" class="flow-dash" d="M 17,4 L 17,-4 Q 17,-10 25,-10 L 63,-10 L 63,13" />
+
+                        <!-- Pumpenkörper -->
+                        <rect x="4" y="4" width="26" height="24" rx="5" class="pump-housing" />
+                        <rect x="7" y="1.5" width="20" height="4" rx="2" class="pump-cap" />
+
+                        <!-- Ansaugschlitze unten -->
+                        <line x1="8" y1="22" x2="26" y2="22" class="pump-intake" />
+                        <line x1="8" y1="25" x2="26" y2="25" class="pump-intake" />
+
+                        <!-- Betriebs-LED an der Pumpe -->
+                        <circle id="pumpStatusLed" cx="24" cy="11" r="2.2" class="pump-led" />
+                    </g>
                 </g>
 
                 <path class="hoop" d="M 22,76 Q 69,84 116,76" />
@@ -1317,6 +1442,28 @@
                 window.parent.postMessage({ type: 'ips', ident, value }, '*');
             } else {
                 console.warn('Keine RequestAction-Bridge gefunden für:', ident, value);
+            }
+        }
+
+        function clearPumpError() {
+            updatePumpError({ pumpError: false, pumpErrorMessage: '' });
+            sendAction('ClearPumpError', true);
+        }
+
+        function updatePumpError(data) {
+            if (!data || typeof data !== 'object') return;
+            if (data.pumpError === undefined && data.pumpErrorMessage === undefined) return;
+
+            const isError = Boolean(data.pumpError);
+            const msg = data.pumpErrorMessage ? String(data.pumpErrorMessage) : 'Kein Wasserfluss – Pumpe prüfen';
+            const banner = document.getElementById('pumpAlertBanner');
+            const textEl = document.getElementById('pumpAlertText');
+
+            if (textEl) {
+                textEl.textContent = `⚠ Pumpenfehler: ${msg}`;
+            }
+            if (banner) {
+                banner.classList.toggle('is-visible', isError);
             }
         }
 
@@ -1669,6 +1816,14 @@
                 const effIntervalEl = document.getElementById(`effective-interval-${key}`);
                 const scheduleEl = document.getElementById(`schedule-${key}`);
                 const reasonEl = document.getElementById(`reason-${key}`);
+                
+                const pumpRiser = document.getElementById('pumpRiserLine');
+                const pumpFlow = document.getElementById('pumpRiserFlow');
+                const pumpLed = document.getElementById('pumpStatusLed');
+                
+                if (pumpRiser) pumpRiser.classList.toggle('active', anyActive);
+                if (pumpFlow) pumpFlow.classList.toggle('active', anyActive);
+                if (pumpLed) pumpLed.classList.toggle('active', anyActive);
 
                 if (nameEl && v.name) {
                     nameEl.textContent = v.name;
@@ -1761,6 +1916,7 @@
             if (handleCsvLogPayload(data)) {
                 return;
             }
+            updatePumpError(data);
             updateAutoIrrigation(data);
             updateClimateAndWeather(data);
             updateBarrel(data);
